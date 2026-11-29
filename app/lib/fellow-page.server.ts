@@ -90,7 +90,7 @@ export async function loadFellowView(fellow: FellowRow, now: Date = new Date()):
           .catch(() => null)
       : Promise.resolve(null),
     db.execute(sql`
-      SELECT id, title, body, kind, due_date, status, copied_at, own_line, posted_at, post_url, impressions, reactions, comments, metrics_at,
+      SELECT id, title, body, kind, due_date, planned_due, status, copied_at, own_line, posted_at, post_url, impressions, reactions, comments, metrics_at,
         photo_idea, photo_url, photo_help_at, analytics, rewrite_body, rewrite_at, rewrite_reply
       FROM ugc_creator_posts
       WHERE creator_id = ${fellow.id} AND status IN ('ready', 'posted', 'blocked')

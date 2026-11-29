@@ -38,6 +38,8 @@ export interface FellowPostRow {
   body: string;
   kind: string;
   due_date: string | Date;
+  /** The day it was first meant for, when a missed post has moved up the calendar since (admin, 29 Nov 2026). */
+  planned_due?: string | Date | null;
   status: string;
   copied_at: string | Date | null;
   own_line: string | null;
@@ -491,9 +493,12 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
   // fix: it shows as a notice this week, and never counts as due or missed in any week.
   const posts = input.posts.filter((p) => p.status === "ready" || p.status === "posted");
   const onHold = input.posts.filter((p) => p.status === "blocked" && weekOf(dayOf(p.due_date)) === thisWeek);
+  // A missed post moves up the calendar (the admin does it): it shows in the week it's due now, but counts toward
+  // the week it was first meant for, so moving it never makes a week look complete.
+  const dueWeek = (p: FellowPostRow) => weekOf(dayOf(p.due_date));
   const byWeek = new Map<string, FellowPostRow[]>();
   for (const p of posts) {
-    const w = weekOf(dayOf(p.due_date));
+    const w = weekOf(dayOf(p.planned_due ?? p.due_date));
     if (!byWeek.has(w)) byWeek.set(w, []);
     byWeek.get(w)!.push(p);
   }
@@ -566,7 +571,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     };
   };
 
-  const thisWeekPosts = (byWeek.get(thisWeek) ?? []).slice().sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id);
+  const thisWeekPosts = posts.filter((p) => dueWeek(p) === thisWeek).sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id);
   const history = [...byWeek.keys()]
     .filter((w) => w < thisWeek)
     .sort()
@@ -577,9 +582,10 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
         week: w,
         complete: complete(w),
         due: ps.length,
-        // Posts that week that never went up: they can still be marked posted, late.
+        // Posts that week that never went up: they can still be marked posted, late. One that moved up to this
+        // week or later shows there instead.
         missed: ps
-          .filter((p) => !isPosted(p))
+          .filter((p) => !isPosted(p) && dueWeek(p) < thisWeek)
           .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
           .map((p) => {
             const v = postView(p);
