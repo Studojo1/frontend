@@ -970,7 +970,9 @@
     const row = (p) => {
       const m = p.metrics, when = p.postedAt ? `${dshort(p.postedAt)} ${dmed(p.postedAt)}` : dmed(p.date);
       const sub = [when, m && m.reactions != null ? plural(m.reactions, "reaction") : "", m && m.comments != null ? plural(m.comments, "comment") : ""].filter(Boolean).join(" · ");
-      const end = m ? nf(m.impressions) : p.editable ? "Add" : p.numbersDue ? `Due ${dmed(p.numbersDue)}` : "";
+      // A posted post's numbers: the impressions, or when they can be added (a week after posting). Never "Due",
+      // which reads as if the post itself were still to do.
+      const end = m ? nf(m.impressions) : p.editable ? "Add numbers" : p.numbersDue ? `Numbers from ${dmed(p.numbersDue)}` : "";
       const inner = `<span class="ic-bubble ${p.kind === "studojo" ? "blue" : ""}">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(sub)}</span></span><span class="item-end ${!m && p.editable ? "blue" : ""}">${esc(end)}</span>`;
       return p.editable ? `<button class="item" type="button" data-act="numbers" data-id="${esc(p.id)}" aria-label="${esc(p.title)}: ${m ? `${nf(m.impressions)} impressions. Edit numbers` : "add your numbers"}">${inner}</button>` : `<div class="item">${inner}</div>`;
     };
