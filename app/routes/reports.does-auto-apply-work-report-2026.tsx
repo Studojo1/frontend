@@ -541,6 +541,7 @@ export default function DoesAutoApplyWorkReport() {
               <div className="blist-item"><div className="blist-dot" /><span><strong>Spam and silence.</strong> Spam messages after signing up, and hundreds of applications with no interview at the end.</span></div>
             </div>
             <p>The category also moves fast. Sonara, an earlier auto-apply service, ran a $2.95 trial that rolled into $23.95 per four weeks, and shut its original service on 1 February 2024 (Sonara's shutdown notice and public reviews).</p>
+            <p>For a tool by tool look at what each auto-apply tool says it does and what its public reviewers report, see <Link to="/blog/best-auto-apply-tools">the best auto apply tools, compared</Link>.</p>
           </div>
 
           {/* Section 6 */}
