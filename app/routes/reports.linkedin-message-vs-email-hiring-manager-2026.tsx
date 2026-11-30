@@ -512,6 +512,7 @@ export default function LinkedinMessageVsEmailReport() {
               </div>
             </div>
             <p>Our read, and it is an opinion, not a measurement: for most people with a job, email is the main inbox and LinkedIn is a side one. Think about where your own interview invites arrive.</p>
+            <p>Whatever the channel, the words matter more. For sample emails, WhatsApp messages and LinkedIn notes that ask clearly without pleading, see <Link to="/blog/how-to-ask-someone-for-a-job">how to ask someone for a job</Link>.</p>
             <div className="callout">
               <strong>Is it better to email or LinkedIn message a recruiter?</strong> A recruiter's job is finding candidates, so a short LinkedIn message to a recruiter is reasonable. But a recruiter screens and the hiring manager decides. If you send one message, email the hiring manager.
             </div>

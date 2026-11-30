@@ -535,6 +535,7 @@ export default function HowLongToGetAJobReport() {
               </tbody>
             </table>
             <p>Notice where the time hides. In our view, the first stage is where most of the weeks disappear, because nothing happens until a person looks. It is also the stage where applying to more jobs changes the least.</p>
+            <p>The time of year matters less than people fear. If you are thinking of pausing until January, read <Link to="/blog/is-december-a-good-time-to-apply-for-jobs">whether December is a good time to apply for jobs</Link> first.</p>
           </div>
 
           {/* Section 5 */}

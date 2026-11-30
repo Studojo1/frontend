@@ -500,13 +500,14 @@ export default function HireSomeoneToApplyReport() {
               </div>
             </div>
             <p>Volume also gets noticed. Recruiter Mike Peditto told NBC News (November 2024) that recruiters catch bot applications by planting hidden instructions in job posts and by spotting patterns, such as one person applying to dozens of roles at the same company. LinkedIn's terms ban bots and automation tools.</p>
+            <p>If the two names you keep seeing are LazyApply and AIApply, read <Link to="/blog/lazyapply-vs-aiapply">LazyApply vs AIApply</Link> for what each one says it does and what reviewers report, before you pay for either.</p>
             <div className="blist">
               <div className="blist-item"><div className="blist-dot" /><span><strong>A virtual assistant is a human bot.</strong> Slower, more careful, same destination: the portal.</span></div>
               <div className="blist-item"><div className="blist-dot" /><span><strong>Someone else answers in your name.</strong> Screening questions, salary fields, notice period. If they get one wrong, the recruiter sees you, not them.</span></div>
               <div className="blist-item"><div className="blist-dot" /><span><strong>Fit drops as volume rises.</strong> Reviewers of LazyApply on Trustpilot report irrelevant jobs and wrong locations.</span></div>
             </div>
             <div className="callout">
-              <strong>Reading job application service reviews?</strong> Watch for complaints about irrelevant jobs, wrong locations, billing and refund disputes, subscriptions renewing without notice and emails landing in spam. Reviewers report all of these about LazyApply on Trustpilot. Treat any promise of guaranteed interviews as a red flag.
+              <strong>Reading job application service reviews?</strong> Watch for complaints about irrelevant jobs, wrong locations, billing and refund disputes, subscriptions renewing without notice and emails landing in spam. Reviewers report all of these about LazyApply on Trustpilot. Treat any promise of interviews as a red flag.
             </div>
           </div>
 

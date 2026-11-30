@@ -416,6 +416,7 @@ export default function BangaloreFresherJobReport() {
               The practical point: <strong>most fresher roles at GCCs and startups sit inside a team with a named lead</strong>. That lead can be found and emailed. It changes how you should search.
             </div>
             <p>If you are weighing Bangalore against cheaper cities, see <Link to="/reports/tier-2-cities-hiring-jobs-leaving-bangalore-mumbai-2026">Tier 2 Cities Are Hiring</Link>. This report stays on how to get hired inside Bangalore.</p>
+            <p>Still in college? Start with <Link to="/reports/summer-internships-2027-india">summer internships 2027 in India</Link>, which lists the application windows for next summer.</p>
           </div>
 
           {/* Section 2 */}

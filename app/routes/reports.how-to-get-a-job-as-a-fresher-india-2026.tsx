@@ -490,6 +490,7 @@ export default function FresherJobIndiaReport() {
               </tbody>
             </table>
             <p>Keep it small. A focused piece you finished in a weekend says more than a big project you abandoned. For more on what counts as proof, see <Link to="/reports/proof-of-work-report-projects-github-portfolio-2026">The Proof-of-Work Report</Link>.</p>
+            <p>If you are still in college, a summer internship is one of the most direct ways to build that evidence. Check the application windows for next summer in <Link to="/reports/summer-internships-2027-india">summer internships 2027 in India</Link>.</p>
           </div>
 
           {/* Section 4 */}

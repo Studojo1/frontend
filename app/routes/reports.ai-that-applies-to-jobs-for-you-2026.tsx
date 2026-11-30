@@ -482,6 +482,7 @@ export default function AiThatAppliesToJobsReport() {
               </div>
             </div>
             <p>A good review tells you how the app feels to use. It does not tell you how many of those applications reached a person who could hire you.</p>
+            <p>If you are comparing tools side by side, our list of the <Link to="/blog/best-auto-apply-tools">best auto apply tools</Link> sets out what each one says it does, what reviewers report, and what none of them changes.</p>
           </div>
 
           {/* Section 3 */}

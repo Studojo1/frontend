@@ -526,6 +526,7 @@ export default function BestTimeToEmailReport() {
             </table>
             <p>Daylight saving catches people out. In 2026, UK clocks went back on 25 October and US clocks go back on 1 November, so for one week the UK is on winter time while the US is still on summer time. Both move forward again in March. India, the UAE and Singapore do not change their clocks.</p>
             <p>Every send above falls on the same day in India, give or take midnight for the US West Coast, so a Tuesday morning in New York is your Tuesday evening. Count working days in their country, not yours: Diwali week in India, Christmas in the UK and US, and Eid in the UAE all push a send or a follow-up back.</p>
+            <p>Time of year is the bigger version of the same question. If you are wondering whether to hold your emails until the new year, see <Link to="/blog/is-december-a-good-time-to-apply-for-jobs">whether December is a good time to apply for jobs</Link>.</p>
           </div>
 
           {/* Section 5 */}

@@ -495,6 +495,7 @@ export default function AiJobAgentReport() {
               </div>
             </div>
             <p>Volume also leaves a trail. Recruiters, including Mike Peditto, told NBC News (17 November 2024) that they catch bot applications by planting hidden instructions in job posts, such as asking applicants to include a specific odd word, and by spotting one person applying to dozens of roles at the same company. LinkedIn's terms ban bots and automation tools (User Agreement, section 8.2).</p>
+            <p>Two auto-appliers that come up together in searches are LazyApply and AIApply. Our <Link to="/blog/lazyapply-vs-aiapply">LazyApply vs AIApply</Link> comparison sets their own claims and their public reviews side by side.</p>
             <div className="callout">
               <strong>What reviewers report:</strong> on Trustpilot, reviewers of LazyApply, an auto-apply tool, report applications sent to irrelevant jobs and wrong locations, billing and refund complaints, subscriptions renewing without notice, and emails landing in spam. Sonara, an early AI job hunter, ran a $2.95 trial that rolled into $23.95 per four weeks, and shut its original service on 1 February 2024 (public reviews and Sonara's own shutdown notice).
             </div>
