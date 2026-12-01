@@ -283,6 +283,10 @@ const FAQ = [
     q: "Should I apply to every job with a high match score?",
     a: "No. Applying to every high match is how auto-apply tools work, and an online application is cited at roughly 0.1% to 2% success (The Interview Guys, April 2026). Pick the few roles you want most, email the hiring manager for each one with a short, personal note, and follow up once.",
   },
+  {
+    q: "Do job recruiters care if you use AI?",
+    a: "Most care less that you used AI than whether it shows. In a Chartered Management Institute survey of 1,000 UK managers, three in four said they are not receptive to interviewing people who rely on AI (City AM, February 2025). So use AI to find and rank roles, then write to the hiring manager in your own words.",
+  },
 ];
 
 export default function AiJobMatchingReport() {
@@ -304,7 +308,7 @@ export default function AiJobMatchingReport() {
         "description": "How AI job matching works, what a match score is good for, and why the better match is the hiring manager, not the posting.",
         "url": `${BASE_URL}/reports/ai-job-matching-report-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-10-27T00:00:00Z",
+        "dateModified": "2026-12-01T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-job-matching-report-2026` },
@@ -359,7 +363,7 @@ export default function AiJobMatchingReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>

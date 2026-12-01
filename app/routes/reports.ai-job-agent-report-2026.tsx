@@ -286,6 +286,10 @@ const FAQ = [
     q: "Should I let an AI agent email hiring managers for me?",
     a: "Yes, if every email is written for one person and sent from your own address. A template blasted from an unknown domain reads like spam. Studojo writes each email for that one hiring manager, based on your background and their work, and sends it from your own Gmail, so any reply comes straight to you.",
   },
+  {
+    q: "Is there an AI agent that will apply to jobs for me?",
+    a: "Yes. AIApply advertises an Auto Apply feature, and JobCopilot says it can send up to 50 applications a day for you (their own sites, December 2026). We do not recommend it: an average opening already draws about 242 applications (The Interview Guys, 2026), and a bot only adds to that pile. Stu, Studojo's agent, writes to the hiring manager instead.",
+  },
 ];
 
 export default function AiJobAgentReport() {
@@ -307,7 +311,7 @@ export default function AiJobAgentReport() {
         "description": "What finders, matchers and auto-appliers actually do, why mass-applying fails, and why the AI job agent worth using reaches the hiring manager.",
         "url": `${BASE_URL}/reports/ai-job-agent-report-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-01T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-job-agent-report-2026` },
@@ -362,7 +366,7 @@ export default function AiJobAgentReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026, updated November 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>

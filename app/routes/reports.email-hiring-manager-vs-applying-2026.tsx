@@ -287,6 +287,10 @@ const FAQ = [
     q: "Should I attach my resume when I email a hiring manager?",
     a: "Attach it or link it, but never let the attachment do the talking. An email with a resume and no message gives the reader no reason to open the file. Make your case in three or four lines of the body and treat the resume as backup.",
   },
+  {
+    q: "Is it appropriate to email a hiring manager?",
+    a: "Yes, if it is short, specific and sent once, with one polite follow-up. The hiring manager owns the problem the role exists to solve, and an average opening draws about 242 applications (The Interview Guys, 2026), so a few lines on why you fit stand out. Make it about their team, not a plea for any job.",
+  },
 ];
 
 export default function EmailHiringManagerVsApplyingReport() {
@@ -308,7 +312,7 @@ export default function EmailHiringManagerVsApplyingReport() {
         "description": "Should you email the hiring manager or apply online? The portal path and the direct path side by side, when to do both, and the four-part email that gets read.",
         "url": `${BASE_URL}/reports/email-hiring-manager-vs-applying-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-01T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/email-hiring-manager-vs-applying-2026` },
@@ -362,7 +366,7 @@ export default function EmailHiringManagerVsApplyingReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026, updated November 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>

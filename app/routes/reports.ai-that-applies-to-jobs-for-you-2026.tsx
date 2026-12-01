@@ -288,6 +288,14 @@ const FAQ = [
     q: "What is the alternative to AI auto-apply tools?",
     a: "Email the person who actually hires: the hiring manager or team lead, with a short, personal, specific email from your own address, and follow up once. Studojo does this for you: it finds that person, verifies their email, writes the email for them and sends it from your own Gmail. Replies are not guaranteed, but a real email to a real person is a better bet than a bot in a queue.",
   },
+  {
+    q: "Is AIApply effective for job applying?",
+    a: "It is built for volume: its Auto Apply feature applies to matching jobs for you, by AIApply's own description, and reviewers rate it 4.3 from 2,360 reviews (Trustpilot, December 2026). Volume is the weak spot. A typical online application succeeds roughly 0.1% to 2% of the time (The Interview Guys, April 2026), so more applications mostly buy more silence.",
+  },
+  {
+    q: "How good is JobCopilot?",
+    a: "By its own description, it finds jobs and autofills applications for you, up to 50 a day (JobCopilot's site, December 2026). Reviewers are less kind, rating it 1.7 from 104 reviews (Trustpilot, December 2026). Our view is that the method is the limit: fifty more applications a day still land in the same pile as everyone else's.",
+  },
 ];
 
 export default function AiThatAppliesToJobsReport() {
@@ -309,7 +317,7 @@ export default function AiThatAppliesToJobsReport() {
         "description": "What four AI auto-apply tools claim on their own sites, their listed prices, what public reviewers report, and why they all share auto-apply's ceiling.",
         "url": `${BASE_URL}/reports/ai-that-applies-to-jobs-for-you-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-01T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-that-applies-to-jobs-for-you-2026` },
@@ -363,7 +371,7 @@ export default function AiThatAppliesToJobsReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026, updated November 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>
