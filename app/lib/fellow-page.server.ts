@@ -32,6 +32,7 @@ import {
   istDate,
   weekOf,
   addDays,
+  waitingOnStudojo,
   wholeNumber,
   STORY_PROMPTS,
   type AnalyticsRow,
@@ -90,7 +91,7 @@ export async function loadFellowView(fellow: FellowRow, now: Date = new Date()):
           .catch(() => null)
       : Promise.resolve(null),
     db.execute(sql`
-      SELECT id, title, body, kind, due_date, status, copied_at, own_line, posted_at, post_url, impressions, reactions, comments, metrics_at,
+      SELECT id, title, body, kind, due_date, planned_due, status, copied_at, own_line, posted_at, post_url, impressions, reactions, comments, metrics_at,
         photo_idea, photo_url, photo_help_at, analytics, rewrite_body, rewrite_at, rewrite_reply
       FROM ugc_creator_posts
       WHERE creator_id = ${fellow.id} AND status IN ('ready', 'posted', 'blocked')
@@ -195,6 +196,19 @@ const POST_TEXT_MAX = 3000; // LinkedIn's limit for one post
  * One change from the page. Throws FellowInputError with a message the page can
  * show. The fellow comes from the address, never from the request body.
  */
+/** Studojo posts can't be skipped: a personal post due after a missed Studojo post can't be copied, posted or rewritten. */
+async function refuseIfWaiting(exec: { execute: typeof db.execute }, fellow: FellowRow, id: number): Promise<void> {
+  const mine = rows<{ id: number; kind: string; status: string; due_date: string | Date; planned_due: string | Date | null; title: string }>(await exec.execute(sql`
+    SELECT id, kind, status, due_date, planned_due, title FROM ugc_creator_posts WHERE creator_id = ${fellow.id} AND status IN ('ready', 'posted')
+  `));
+  const w = waitingOnStudojo(mine, istDate()).get(String(id));
+  if (!w) return;
+  const first = w.planned_due ?? w.due_date;
+  const day = new Date(`${String(first instanceof Date ? first.toISOString() : first).slice(0, 10)}T00:00:00Z`)
+    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  throw new FellowInputError(`Put up your Studojo post from ${day} first, then this one opens.`, 409);
+}
+
 export async function applyFellowChange(fellow: FellowRow, body: Record<string, unknown>): Promise<void> {
   // Posts can be acted on up to the end of this week (the page shows no later ones), earlier weeks included.
   const weekEnd = addDays(weekOf(istDate()), 6);
@@ -202,6 +216,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
   switch (body.intent) {
     case "copied": {
       const id = postId(body.postId);
+      await refuseIfWaiting(db, fellow, id);
       await db.execute(sql`
         UPDATE ugc_creator_posts SET copied_at = COALESCE(copied_at, now()), updated_at = now()
         WHERE id = ${id} AND creator_id = ${fellow.id} AND status = 'ready' AND due_date <= ${weekEnd}::date
@@ -210,6 +225,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
     }
     case "line": {
       const id = postId(body.postId);
+      await refuseIfWaiting(db, fellow, id);
       const line = cleanText(body.line, 220, true);
       const r = await db.execute(sql`
         UPDATE ugc_creator_posts SET own_line = ${line || null}, updated_at = now()
@@ -227,6 +243,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
       const url = raw ? cleanPostUrl(raw) : null;
       if (raw && !url) throw new FellowInputError("That isn't a LinkedIn post link. It should start with linkedin.com/posts/ or linkedin.com/feed/update/");
       await withFellowLock(fellow, async (tx) => {
+        await refuseIfWaiting(tx, fellow, id);
         // The hard rule: a post never goes out without a photo. It's added here, or (the founder, 9 Nov 2026) the
         // fellow copied the post and put it up on LinkedIn themselves with their own photo: then its link is the proof.
         const before = rows<Row>(await tx.execute(sql`
@@ -263,6 +280,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
       // The fellow's own version of the post: it waits for the team, and the post stays locked until they approve
       // it (it becomes the post) or keep the original. Sending again replaces the one waiting.
       const id = postId(body.postId);
+      await refuseIfWaiting(db, fellow, id);
       const text = cleanText(body.text, POST_TEXT_MAX);
       const cur = rows<Row>(await db.execute(sql`SELECT body FROM ugc_creator_posts WHERE id = ${id} AND creator_id = ${fellow.id}`))[0];
       const same = (a: string) => a.replace(/\s+/g, " ").trim();
