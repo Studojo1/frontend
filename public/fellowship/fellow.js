@@ -367,6 +367,16 @@
       </div></div>`;
       return;
     }
+    if (p.waitsFor && p.status !== "posted") {
+      // Studojo posts can't be skipped: this personal post opens once the missed Studojo post is up.
+      const w = p.waitsFor;
+      main.innerHTML = `${head}${bar}<div class="stack"><div class="card hold-card">
+        <p class="card-label">${esc(dlong(p.date))}</p><h2>${esc(p.title)}</h2>
+        <div class="notice">${ic("alert")}<p><b>Your Studojo post from ${esc(dow(w.date))} ${esc(dmed(w.date))} comes first.</b> Put it up and mark it posted, and this one opens.</p></div>
+        <div class="actions"><a class="btn btn-primary btn-wide" href="${esc(HREF.post)}?id=${encodeURIComponent(w.id)}">Go to your Studojo post${ic("chev")}</a></div>
+      </div></div>`;
+      return;
+    }
     const posted = p.status === "posted", photo = hasPhoto(p), copied = isCopied(p), locked = !posted && !!p.yourVersion;
     const n = (p.photos || []).length, busy = UP.photoBusy && UP.photoBusy.id === p.id;
     const sinceDays = posted ? diffDays(p.postedAt.slice(0, 10), today) : 0;

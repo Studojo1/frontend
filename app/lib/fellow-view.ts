@@ -38,6 +38,8 @@ export interface FellowPostRow {
   body: string;
   kind: string;
   due_date: string | Date;
+  /** The day it was first meant for, when a missed post has moved up the calendar since (admin, 30 Nov 2026). */
+  planned_due?: string | Date | null;
   status: string;
   copied_at: string | Date | null;
   own_line: string | null;
@@ -481,6 +483,29 @@ function cohortLabel(c: string | null): string {
 
 const isPosted = (p: { status: string }) => p.status === "posted";
 
+/**
+ * Studojo posts can't be skipped (the founder, 2 Dec 2026): once a Studojo post's day has passed and it isn't up,
+ * every personal post due after it waits until it is. For each waiting personal post, the Studojo post it waits
+ * for (the earliest one missed). Posts already up, and posts on hold, never wait and never hold anything up.
+ */
+export function waitingOnStudojo<
+  T extends { id: number | string; kind: string; status: string; due_date: string | Date; planned_due?: string | Date | null },
+>(posts: T[], today: string): Map<string, T> {
+  // A Studojo post the admin moved up the calendar after it was missed still counts as missed from its first day.
+  const firstDay = (p: T) => dayOf(p.planned_due ?? p.due_date);
+  const missed = posts
+    .filter((p) => p.kind === "studojo" && p.status === "ready" && firstDay(p) < today)
+    .sort((a, b) => firstDay(a).localeCompare(firstDay(b)) || Number(a.id) - Number(b.id));
+  const out = new Map<string, T>();
+  if (!missed.length) return out;
+  for (const p of posts) {
+    if (p.kind === "studojo" || p.status !== "ready") continue;
+    const first = missed.find((m) => firstDay(m) < dayOf(p.due_date));
+    if (first) out.set(String(p.id), first);
+  }
+  return out;
+}
+
 export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) {
   const { fellow, application, rules } = input;
   const today = istDate(nowMs);
@@ -527,15 +552,20 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
   const firstOpen = milestones.find((m) => m.status === "later" && m.weeks != null);
   if (firstOpen) (firstOpen as { status: string }).status = "next";
 
+  const waits = waitingOnStudojo(input.posts, today);
   const postView = (p: FellowPostRow) => {
     const due = dayOf(p.due_date);
+    // A personal post waiting on a missed Studojo post: its text stays off the page until the Studojo one is up.
+    const w = waits.get(String(p.id));
+    const waitsFor = w ? { id: String(w.id), date: dayOf(w.planned_due ?? w.due_date), title: w.title } : null;
     const postedMs = toMs(p.posted_at);
     const posted = isPosted(p) && Number.isFinite(postedMs);
     const hasNumbers = p.impressions != null && toMs(p.metrics_at) > 0;
     if (p.status === "blocked") {
       // On hold: the page shows only that it's being updated, never the text or the team's reason.
       return { id: String(p.id), day: dowShort(due), date: due, kind: p.kind === "studojo" ? "studojo" : "personal", title: p.title, body: "",
-        status: "blocked", copiedAt: null, ownLine: null, postedAt: null, url: null, metrics: null, numbersDue: null, analyticsAt: null as string | null,
+        status: "blocked", waitsFor: null as { id: string; date: string; title: string } | null,
+        copiedAt: null, ownLine: null, postedAt: null, url: null, metrics: null, numbersDue: null, analyticsAt: null as string | null,
         photoIdea: null as string | null, photos: [] as string[], photoHelp: false,
         yourVersion: null as { text: string; at: string } | null, versionReply: null as string | null };
     }
@@ -545,8 +575,9 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
       date: due,
       kind: p.kind === "studojo" ? "studojo" : "personal",
       title: p.title,
-      body: p.body,
+      body: waitsFor ? "" : p.body,
       status: posted ? "posted" : "ready",
+      waitsFor,
       copiedAt: Number.isFinite(toMs(p.copied_at)) ? istDateTime(toMs(p.copied_at)) : null,
       ownLine: p.own_line || null,
       postedAt: posted ? istDateTime(postedMs) : null,

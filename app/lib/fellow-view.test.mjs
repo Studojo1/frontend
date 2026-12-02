@@ -269,3 +269,43 @@ for (const rule of [".card", ".li-text", ".ver-text", ".story-text"]) {
 }
 
 console.log("fellow-view: ok");
+
+// ---------------------------------------------------------------- Studojo posts can't be skipped
+// Once a Studojo post's day has passed and it isn't up, every personal post due after it waits, with its text kept
+// off the page, until the Studojo post is up. Earlier personal posts, posted ones and posts on hold are untouched.
+{
+  const { waitingOnStudojo } = await import("./fellow-view.ts");
+  const T = "2026-12-04";
+  const P = (id, due, kind, status = "ready") => ({ id, due_date: due, kind, status, title: `Post ${id}` });
+  const rows = [
+    P(1, "2026-12-01", "personal", "posted"),
+    P(2, "2026-12-02", "personal"), // before the missed Studojo post: not held
+    P(3, "2026-12-03", "studojo"), // missed (yesterday), not up
+    P(4, "2026-12-04", "personal"), // after it: waits
+    P(5, "2026-12-07", "personal"), // after it: waits
+    P(6, "2026-12-08", "studojo"), // a later Studojo post: never waits
+  ];
+  let w = waitingOnStudojo(rows, T);
+  assert.deepEqual([...w.keys()].sort(), ["4", "5"], "personal posts after the missed Studojo post wait");
+  assert.equal(w.get("4").id, 3, "they wait for that Studojo post");
+  w = waitingOnStudojo(rows.map((r) => (r.id === 3 ? { ...r, status: "posted" } : r)), T);
+  assert.equal(w.size, 0, "once it's up, nothing waits");
+  w = waitingOnStudojo(rows.map((r) => (r.id === 3 ? { ...r, status: "blocked" } : r)), T);
+  assert.equal(w.size, 0, "a Studojo post on hold holds nothing up");
+  w = waitingOnStudojo(rows, "2026-12-03");
+  assert.equal(w.size, 0, "on its own day it isn't missed yet");
+  w = waitingOnStudojo([P(7, "2026-11-30", "studojo"), P(8, "2026-12-02", "studojo"), P(9, "2026-12-03", "personal")], T);
+  assert.equal(w.get("9").id, 7, "with two missed, it waits for the earliest");
+  w = waitingOnStudojo([P(10, "2026-12-07", "studojo"), P(11, "2026-12-08", "personal")].map((r) => (r.id === 10 ? { ...r, planned_due: "2026-12-02" } : r)), T);
+  assert.equal(w.get("11")?.id, 10, "a missed Studojo post moved up the calendar still holds later personal posts");
+
+  // On the page: the waiting post's text is kept off it and it says which Studojo post comes first.
+  const NOW2 = Date.parse("2026-12-04T08:00:00Z");
+  const held = buildFellowView({ ...input, posts: [post(31, "2026-12-03", "ready", { kind: "studojo" }), post(32, "2026-12-04", "ready"), post(33, "2026-12-02", "ready")] }, NOW2);
+  const views = held.me.thisWeek.posts;
+  const p32 = views.find((x) => x.id === "32"), p33 = views.find((x) => x.id === "33"), p31 = views.find((x) => x.id === "31");
+  assert.ok(p32.waitsFor && p32.waitsFor.id === "31" && p32.waitsFor.date === "2026-12-03" && p32.body === "", "the waiting post shows no text and names the Studojo post");
+  assert.ok(!p33.waitsFor && p33.body.length > 0, "a personal post due before it is untouched");
+  assert.ok(!p31.waitsFor && p31.body.length > 0, "the Studojo post itself is open");
+}
+console.log("fellow-view: Studojo posts first ok");
