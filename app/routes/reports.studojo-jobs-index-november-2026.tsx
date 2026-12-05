@@ -807,6 +807,11 @@ const R: DataReportContent = {
   },
   "related": [
     {
+      "slug": "studojo-jobs-index-december-2026",
+      "kicker": "Index",
+      "title": "Studojo Jobs Index, December 2026"
+    },
+    {
       "slug": "studojo-jobs-index-october-2026",
       "kicker": "Index",
       "title": "Studojo Jobs Index, October 2026"
@@ -815,11 +820,6 @@ const R: DataReportContent = {
       "slug": "fresher-salary-india-2026",
       "kicker": "Data",
       "title": "Fresher Salary in India 2026"
-    },
-    {
-      "slug": "internship-stipend-india-2026",
-      "kicker": "Data",
-      "title": "Internship Stipend in India 2026"
     }
   ],
   "dataset": {
