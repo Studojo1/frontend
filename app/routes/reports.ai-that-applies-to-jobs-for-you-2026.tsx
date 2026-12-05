@@ -317,7 +317,7 @@ export default function AiThatAppliesToJobsReport() {
         "description": "What four AI auto-apply tools claim on their own sites, their listed prices, what public reviewers report, and why they all share auto-apply's ceiling.",
         "url": `${BASE_URL}/reports/ai-that-applies-to-jobs-for-you-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-12-01T00:00:00Z",
+        "dateModified": "2026-12-05T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-that-applies-to-jobs-for-you-2026` },
@@ -356,9 +356,11 @@ export default function AiThatAppliesToJobsReport() {
             </nav>
             <h1>AI That Applies to Jobs for You: <em>LazyApply, Jobright, AIApply and JobCopilot, Compared</em></h1>
             <p className="rpt-hero-sub">
-              Four tools that say they will apply to jobs for you. What each one claims on
-              its own site, what it costs where the price is listed, what public reviewers
-              report, and why all four run into the same ceiling.
+              Yes, there is AI that applies to jobs for you: the four tools compared here
+              all say they will. But auto-apply does not work: a bot adds volume to the
+              same queue, not better odds. What works is a short, personal email to the
+              person hiring. Stu, Studojo's AI career agent, finds that person and writes
+              the email.
             </p>
             <div className="rpt-meta">
               <div className="rpt-meta-item">
@@ -386,7 +388,7 @@ export default function AiThatAppliesToJobsReport() {
           <div className="keyfindings">
             <h2>Key findings</h2>
             <div className="kf-list">
-              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (November 2026):</strong> yes. LazyApply, Jobright, AIApply and JobCopilot all say they will apply for you. We do not recommend any of them: an online application succeeds roughly 0.1% to 2% of the time (The Interview Guys, April 2026), and a bot adds volume, not odds. Stu does not apply for you; it emails the person hiring.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (December 2026):</strong> yes. LazyApply, Jobright, AIApply and JobCopilot all say they will apply for you. We do not recommend any of them: an online application succeeds roughly 0.1% to 2% of the time (The Interview Guys, April 2026), and a bot adds volume, not odds. Stu does not apply for you; it emails the person hiring, from your own inbox.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>All four sell the same core product: <strong>software that fills in and submits job applications for you</strong>, as each describes on its own site (October 2026).</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>Listed prices run from <strong>LazyApply's $99 a year</strong> (15 applications a day) to <strong>$999 a year</strong> (1,500 a day). AIApply's auto-apply starts at $49 a month for 100 applications; JobCopilot lists plans from $0.93 a day. Jobright shows no job-seeker price on its public pages.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>Their headline interview claims are <strong>their own marketing</strong>. We found no published method behind any of them.</span></div>
@@ -524,7 +526,7 @@ export default function AiThatAppliesToJobsReport() {
               </div>
             </div>
             <p>Swap one tool for another and the destination does not change. The average job opening draws about 242 applications (Business Insider data cited by The Interview Guys, April 2026), and a typical online application succeeds roughly 0.1% to 2% of the time. The same article reports one auto-apply account that got about 5 interviews from thousands of applications, and one bulk-apply service that shut its bulk-send feature in August 2025 at roughly one interview per fifty sends.</p>
-            <p>Volume also leaves tracks. NBC News (17 November 2024) reported recruiters planting hidden instructions in job posts, such as asking applicants to include a specific odd word, and spotting one person applying to dozens of roles at the same company. And LinkedIn's terms ban bots and automation tools (User Agreement, section 8.2), so read them before any tool touches your account.</p>
+            <p>Volume also leaves tracks. NBC News (17 November 2024) reported recruiters planting hidden instructions in job posts, such as asking applicants to include a specific odd word, and spotting one person applying to dozens of roles at the same company. And LinkedIn's terms ban bots and automation tools (<a href="https://www.linkedin.com/legal/user-agreement" target="_blank" rel="noopener noreferrer">LinkedIn User Agreement</a>, section 8.2, effective 3 November 2025, checked December 2026), so read them before any tool touches your account.</p>
             <div className="chart-wrap">
               <div className="chart-label">Auto-apply vs applying by hand vs a personal email (Studojo editorial rating, 1 to 5)</div>
               <div style={{ height: 300 }}>

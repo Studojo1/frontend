@@ -283,7 +283,7 @@ export default function HowToGetAnInternshipIndiaReport() {
         "description": "Where internships are actually listed in India, what stipends really look like, and why emailing the person who hires beats mass applying.",
         "url": `${BASE_URL}/reports/how-to-get-an-internship-india-2026`,
         "datePublished": "2026-11-05T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-05T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/how-to-get-an-internship-india-2026` },
@@ -322,9 +322,10 @@ export default function HowToGetAnInternshipIndiaReport() {
             </nav>
             <h1>How to Get an Internship in India, <em>and the Move That Works</em></h1>
             <p className="rpt-hero-sub">
-              There is no shortage of internships in India. There is a shortage of ways to get read.
-              Here is where internships are actually listed, what they really pay, why spraying
-              applications fails, and the one step that puts you in front of the person who hires.
+              The best way to get an internship in India is to email the person who runs the team,
+              not to mass-apply on portals. Find a listing, apply, then send that manager a short
+              email with one proof of your work and follow up once. That is how to get an
+              internship in India, and each step is below.
             </p>
             <div className="rpt-meta">
               <div className="rpt-meta-item">
@@ -337,7 +338,7 @@ export default function HowToGetAnInternshipIndiaReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Updated</span>
-                <span className="rpt-meta-value">28 November 2026</span>
+                <span className="rpt-meta-value">5 December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>
@@ -352,7 +353,7 @@ export default function HowToGetAnInternshipIndiaReport() {
           <div className="keyfindings">
             <h2>Key findings</h2>
             <div className="kf-list">
-              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (November 2026):</strong> find a listing, apply, then email the manager who runs that team with one proof of your work, and follow up once. About 85 in 100 Indian listings name no one to contact (Studojo listings data, October 2026), so finding that person is the real work, and the step most applicants skip.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (December 2026):</strong> find a listing, apply, then email the manager who runs that team with one proof of your work, and follow up once. About 85 in 100 Indian listings name no one to contact (Studojo listings data, October 2026), so finding that person is the real work, and it is the part Stu does for you.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>India listed about <strong>18,459 internship openings</strong> in October 2026, part of 171,203 live entry-level and internship listings (Studojo listings data, October 2026).</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span><strong>About 85 in 100 listings give you no person to contact</strong>, and only about 7 in 100 put an email in the posting. You have to find the person who hires.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span><strong>Only about 2.1% of internship listings even state the stipend.</strong> Where interns report pay, it commonly runs 10,000 to 20,000 rupees a month; the PM Internship Scheme pays 9,000 rupees a month.</span></div>
@@ -390,6 +391,7 @@ export default function HowToGetAnInternshipIndiaReport() {
               </div>
             </div>
             <p>Where do you find internships in India in 2026? In six places, and each has a different job to do. Portals such as Naukri, Internshala, LinkedIn and foundit carry the volume. Company careers pages carry the roles the big portals never list. Government schemes like the PM Internship Scheme run their own portal. Your college placement cell and your seniors carry the ones that never get posted at all.</p>
+            <p>There is a second official government portal too: AICTE's <a href="https://internship.aicte-india.org/" target="_blank" rel="noopener noreferrer">National Internship Portal</a>, run under the Ministry of Education, counted 79,57,193+ internships and 83,170 companies on its home page (AICTE, checked December 2026). Counts and rules change, so check the official site before you apply.</p>
             <p>Treat all of them the same way: as a map of who is hiring, not as the place you win the internship. A listing tells you a team needs help. The decision is made by a person on that team, and that person is almost never the one reading the portal inbox.</p>
             <table className="data-table">
               <thead>
