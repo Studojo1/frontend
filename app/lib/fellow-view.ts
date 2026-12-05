@@ -344,7 +344,7 @@ export function promptOrder(answered: (string | null)[], today: string): string[
 // The rules row is JSON the team edits: take text fields only when they are text.
 const textOf = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : typeof v === "number" ? `${v}` : fallback);
 
-function milestonesOf(rules: ProgrammeRules | null): Milestone[] {
+export function milestonesOf(rules: ProgrammeRules | null): Milestone[] {
   // A list of whole-week milestones; anything else the row might hold is skipped, never fatal.
   const raw: unknown[] = Array.isArray(rules?.milestones) ? (rules?.milestones as unknown[]) : [];
   const list: Milestone[] = raw
@@ -360,7 +360,7 @@ function milestonesOf(rules: ProgrammeRules | null): Milestone[] {
 // ---------------------------------------------------------------- the view
 
 /** A name as people write it on LinkedIn: words typed all in lower case get a capital ("veera allak" -> "Veera Allak"). */
-const displayName = (full: string) =>
+export const displayName = (full: string) =>
   full.trim().split(/\s+/).map((w) => (w && w === w.toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
 export const firstNameOf = (full: string) => (displayName(full).split(" ")[0] || "").slice(0, 40);
 

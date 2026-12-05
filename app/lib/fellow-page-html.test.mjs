@@ -82,4 +82,22 @@ for (const img of ["export-1-impressions.png", "export-2-range.png", "export-3-e
 }
 assert.ok(existsSync(new URL("../../public/logo.png", import.meta.url)));
 
+// A certificate's public check page (Harsh, 3 Dec 2026): the same strict page, the name escaped, nothing else.
+{
+  const { certificatePageHtml } = await import("./fellow-page-html.server.ts");
+  const ok = certificatePageHtml({ id: "SGF-7K3M-Q9TX", name: "Asha <b>Test</b>", certificate: "1-month fellowship certificate", issuedOn: "2 December 2026" });
+  const none = certificatePageHtml(null);
+  for (const html of [ok, none]) {
+    assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+    assert.match(html, /<body data-page="message" class="no-tabs">/, "no tabs: it isn't anyone's page");
+    assert.ok(!/<script/.test(html) && !/<style|\sstyle="/.test(html), "nothing inline (strict CSP)");
+    assert.ok(!/https?:\/\//.test(html), "nothing from another site");
+    assert.ok(!/[\u2013\u2014]/.test(html), "no em or en dashes");
+  }
+  assert.ok(ok.includes("Verified certificate") && ok.includes("SGF-7K3M-Q9TX") && ok.includes("2 December 2026") && ok.includes("Studojo"));
+  assert.ok(ok.includes("Asha &lt;b&gt;Test&lt;/b&gt;") && !ok.includes("<b>Test</b>"), "the name is escaped");
+  assert.ok(none.includes("couldn't find this certificate") && !none.includes("Verified"));
+  assert.ok(js.includes('data-act="copy-cred"') && js.includes("linkedin.com/profile/add?") && js.includes("CERTIFICATION_NAME"), "You offers the credential and LinkedIn's Add to profile");
+}
+
 console.log("fellow-page-html: ok");

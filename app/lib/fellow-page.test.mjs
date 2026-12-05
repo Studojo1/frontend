@@ -625,6 +625,54 @@ try {
   assert.equal(res.headers.get("cache-control"), "no-store", "a mangled address gets the fellowship's own page, not the site's");
   assert.ok(!(await res.text()).includes("posthog"));
 
+  // ---------------------------------------------------------------- certificates: credential ID and its public check
+  // Harsh, 3 Dec 2026: a credential ID and a way to verify it. A fellow with one complete past week earns a 1-week
+  // certificate here; the ID comes from their token, and the check shows only name, certificate and date.
+  const cred = await import("./fellow-credential.server.ts");
+  const verifyRoute = await import("../routes/fellowship-growth.verify.$id.tsx");
+  await setup.query(`UPDATE ugc_programme SET rules = '{"milestones":[{"id":"month","weeks":1,"name":"1-week fellowship certificate","detail":"d"},{"id":"outreach","weeks":8,"name":"The new outreach tool","detail":"d"}]}' WHERE id = 1`);
+  await setup.query(`INSERT INTO ugc_creators (application_id, token, full_name, college, field, cohort, status, connections_at_join, joined_at, slug)
+    VALUES (NULL, 'tok-cert', 'cert testfellow', 'Test College', 'Design', 'A', 'active', 300, now() - interval '30 days', 'cert-m4n5p6q7')`);
+  const certId = (await one(`SELECT id FROM ugc_creators WHERE slug = 'cert-m4n5p6q7'`)).id;
+  await addPost("cDone", certId, addDays(monday, -18), "posted", { url: "https://www.linkedin.com/posts/cert-activity-3" });
+  const certFellow = await page.findFellow("cert-m4n5p6q7");
+  const earnedView = await page.loadFellowView(certFellow);
+  const won = earnedView.me.milestones.find((m) => m.id === "month");
+  const ID = cred.credentialId("tok-cert", "month");
+  assert.equal(won.status, "earned");
+  assert.deepEqual(won.credential, { id: ID, url: `https://app.studojo.com/fellowship-growth/verify/${ID}` }, "an earned certificate carries its credential");
+  assert.match(ID, /^SGF-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+  assert.equal(earnedView.me.milestones.find((m) => m.id === "outreach").credential, null, "a milestone not earned has none");
+  assert.ok(!JSON.stringify(earnedView).includes("tok-cert"), "the token itself never leaves the server");
+  for (const f of [asha, kiran]) {
+    for (const m of (await page.loadFellowView(f)).me.milestones) {
+      assert.equal(!!m.credential, m.status === "earned" && cred.isCertificate(m), `${f.slug} ${m.id}: a credential exactly when a certificate is earned`);
+    }
+  }
+
+  const checked = await page.findCertificate(ID);
+  assert.deepEqual(Object.keys(checked).sort(), ["certificate", "id", "issuedOn", "name"], "the check gives back nothing else of the fellow");
+  assert.equal(checked.name, "Cert Testfellow", "the name as on LinkedIn");
+  assert.equal(checked.certificate, "1-week fellowship certificate");
+  assert.equal(checked.issuedOn, won.earnedOn);
+  assert.equal((await page.findCertificate(`  ${ID.toLowerCase()} `))?.id, ID, "pasted in lower case or with spaces still works");
+  for (const bad of [cred.credentialId("tok-kiran", "month"), cred.credentialId("tok-cert", "outreach"), "SGF-AAAA-AAAA", "SGF-0000-0000", "junk", "", null, undefined]) {
+    assert.equal(await page.findCertificate(bad), null, `${bad}: not a certificate anyone earned`);
+  }
+  res = await verifyRoute.loader({ params: { id: ID }, request: new Request(`https://app.studojo.com/fellowship-growth/verify/${ID}`) });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+  let html = await res.text();
+  assert.ok(html.includes("Verified certificate") && html.includes("Cert Testfellow") && html.includes(ID), "the check page says who earned what");
+  assert.ok(!html.includes("cert-m4n5p6q7") && !html.includes("tok-cert") && !html.includes("Test College"), "and nothing else: no address, token or college");
+  res = await verifyRoute.loader({ params: { id: "SGF-AAAA-AAAA" }, request: new Request("https://app.studojo.com/fellowship-growth/verify/SGF-AAAA-AAAA") });
+  assert.equal(res.status, 404);
+  html = await res.text();
+  assert.ok(html.includes("couldn't find this certificate") && !html.includes("Verified"), "an unknown ID says so");
+  await setup.query(`UPDATE ugc_creators SET status = 'removed' WHERE id = $1`, [certId]);
+  assert.equal((await page.findCertificate(ID))?.name, "Cert Testfellow", "a fellow taken off the fellowship keeps a certificate they earned");
+
   assert.ok(kiran);
   console.log("fellow-page: ok");
 } finally {
