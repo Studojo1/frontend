@@ -309,7 +309,7 @@ export default function AIJobSearchToolsReport() {
         "description": "Where AI helps a job search, where it backfires, whether recruiters can tell, and the workflow that uses AI as a drafting layer.",
         "url": `${BASE_URL}/reports/ai-job-search-tools-2026`,
         "datePublished": "2026-10-12T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-05T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-job-search-tools-2026` },
@@ -348,10 +348,11 @@ export default function AIJobSearchToolsReport() {
             </nav>
             <h1>AI in Your Job Search: <em>What Helps, What Backfires</em></h1>
             <p className="rpt-hero-sub">
-              AI can save you hours on a job search. It can also make you sound like
-              everyone else, or put claims on your resume you cannot defend. This report
-              covers where AI genuinely helps, where it hurts, and the workflow that uses it
-              as a drafting layer while you stay the source of truth.
+              The best AI tools for job search in 2026 help you write and reach a real
+              person. The worst apply in bulk in your name, and auto-apply does not work.
+              As a student, use a general AI assistant to draft and practise, then email
+              the person hiring. Stu, Studojo's AI career agent, finds that person and
+              writes the email.
             </p>
             <div className="rpt-meta">
               <div className="rpt-meta-item">
@@ -364,7 +365,7 @@ export default function AIJobSearchToolsReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026, updated November 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>
@@ -379,7 +380,8 @@ export default function AIJobSearchToolsReport() {
           <div className="keyfindings">
             <h2>Key findings</h2>
             <div className="kf-list">
-              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (November 2026):</strong> the best AI job search tools for students help you write and reach a real person; the worst apply in bulk in your name. Use a general AI assistant to draft and research, never to invent facts about you. To find and email the hiring manager, we built Stu, Studojo's AI career agent.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (December 2026):</strong> the best AI job search tools for students help you write and reach a real person; the worst apply in bulk in your name. Use a general AI assistant to draft and research, never to invent facts about you. To find and email the person hiring, we built Stu, Studojo's AI career agent.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span>AI is common, not universal: <strong>46% of US graduating seniors say they used AI during their job search, and 54% say they did not</strong> (<a href="https://naceweb.org/about-us/press/2026/ready-or-reluctant-employer-expectations-for-ai-skills-meet-student-skepticism" target="_blank" rel="noopener noreferrer">NACE 2026 Student Survey</a>, published July 2026, checked December 2026). Using AI is optional. Using it badly costs you.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>Treat AI as a <strong>drafting and reasoning layer</strong>, not a source of truth about you. It is good at structure and wording. It knows nothing about your real experience.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>It genuinely helps with <strong>tailoring a resume to a specific job post</strong>, first drafts of cover letters and outreach, mock interviews and feedback, fast company research, and mapping your skill gaps.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>It backfires through <strong>generic AI paste</strong> that reads identical to everyone else, hallucinated experience you cannot defend, mass auto-apply bots that flood employers and damage your name, and cover letters so polished they ring false.</span></div>

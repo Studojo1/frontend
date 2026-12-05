@@ -307,7 +307,7 @@ export default function AiJobSearchIndiaReport() {
         "description": "Where AI tools genuinely help Indian freshers in the job search, why bot mass-applying backfires, and why emailing the hiring manager directly works better.",
         "url": `${BASE_URL}/reports/ai-job-search-india-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-11-28T00:00:00Z",
+        "dateModified": "2026-12-05T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/ai-job-search-india-2026` },
@@ -346,10 +346,10 @@ export default function AiJobSearchIndiaReport() {
             </nav>
             <h1>AI Job Search in India 2026: <em>What Helps Freshers, and What Wastes Their Name</em></h1>
             <p className="rpt-hero-sub">
-              Use AI to write a sharper resume and to find openings you would have missed.
-              Do not let it apply to hundreds of jobs in your name. This report sorts the
-              useful from the harmful, with the India specifics: off-campus season, service
-              companies versus startups, and what it costs in rupees.
+              For AI job search in India, the best tool for a fresher is one that gets you to
+              the person who hires, not one that applies for you. Use AI to sharpen your resume
+              and find openings, not to mass-apply. We built Stu, Studojo's AI career agent, to
+              find that person and write them a short, personal email.
             </p>
             <div className="rpt-meta">
               <div className="rpt-meta-item">
@@ -362,7 +362,7 @@ export default function AiJobSearchIndiaReport() {
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Published</span>
-                <span className="rpt-meta-value">October 2026, updated November 2026</span>
+                <span className="rpt-meta-value">October 2026, updated December 2026</span>
               </div>
               <div className="rpt-meta-item">
                 <span className="rpt-meta-label">Prepared by</span>
@@ -377,7 +377,7 @@ export default function AiJobSearchIndiaReport() {
           <div className="keyfindings">
             <h2>Key findings</h2>
             <div className="kf-list">
-              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (November 2026):</strong> the best AI tool for a fresher in India is one that gets you to the person who hires, not one that applies for you. Use any AI assistant to tighten your resume, then email the hiring manager. We built Stu, Studojo's AI career agent, to find that person and write that email.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (December 2026):</strong> the best AI tool for a fresher in India gets you to the person who hires instead of applying for you. Use any AI assistant to tighten your resume, then email the hiring manager. Stu, Studojo's AI career agent, finds that person, verifies their work email and writes a short, personal email to them.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>AI is genuinely useful for <strong>writing and research</strong>: tightening resume lines, tailoring to one job post, and finding companies and openings you would have missed.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>AI that <strong>applies for you is a different thing</strong>. A single online application is cited at roughly 0.1% to 2% success, and a bot multiplies volume, not quality.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>Recruiters <strong>spot bot patterns</strong>: hidden instructions planted in job posts, and one name applying to dozens of roles at the same company (NBC News, 2024). That is how a bot wastes your name.</span></div>
@@ -520,6 +520,7 @@ export default function AiJobSearchIndiaReport() {
             </div>
             <p>Once campus drives thin out, the off-campus months begin. No placement cell, no schedule, just portals and a feeling that the window is closing. This is exactly when handing everything to a bot looks tempting.</p>
             <p>But Indian employers do not all hire the same way. Large IT services firms hire freshers in volume through their own drives, registrations and hiring tests. There, the official route is the route, and a bot adds nothing but risk. Startups and mid-size companies usually hire one or two people at a time, and the person who decides is often the team lead or a founder, not a central HR team.</p>
+            <p>The demand is there. The <a href="https://www.naukri.com/blog/naukri-jobspeak-white-collar-hiring-grows-14-in-october-manufacturing-roles-lead/" target="_blank" rel="noopener noreferrer">Naukri JobSpeak report for October 2026</a> (released November 2026) put fresher recruitment up 15% year on year and hiring for AI/ML roles up 32%, though Naukri notes that a soft festive base from October 2025 flattered some of the growth. More openings do not change which door works.</p>
             <div className="chart-wrap">
               <div className="chart-label">Which door works, by employer type in India (Studojo editorial rating, 1 to 5)</div>
               <div style={{ height: 280 }}>

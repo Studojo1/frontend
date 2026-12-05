@@ -312,7 +312,7 @@ export default function EmailHiringManagerVsApplyingReport() {
         "description": "Should you email the hiring manager or apply online? The portal path and the direct path side by side, when to do both, and the four-part email that gets read.",
         "url": `${BASE_URL}/reports/email-hiring-manager-vs-applying-2026`,
         "datePublished": "2026-10-27T00:00:00Z",
-        "dateModified": "2026-12-01T00:00:00Z",
+        "dateModified": "2026-12-05T00:00:00Z",
         "author": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
         "publisher": { "@type": "Organization", "name": "Studojo", "url": BASE_URL, "logo": { "@type": "ImageObject", "url": `${BASE_URL}/logo.png` } },
         "mainEntityOfPage": { "@type": "WebPage", "@id": `${BASE_URL}/reports/email-hiring-manager-vs-applying-2026` },
@@ -351,9 +351,10 @@ export default function EmailHiringManagerVsApplyingReport() {
             </nav>
             <h1>Emailing the Hiring Manager vs Applying Online: <em>Skip the Queue</em></h1>
             <p className="rpt-hero-sub">
-              An average job opening draws about 242 applications. A hiring manager has one
-              inbox. This report puts the two paths side by side, shows when to use both, and
-              breaks down the four-part email that gets read.
+              Stu, Studojo's AI career agent, helps you cold email hiring managers for jobs. Stu
+              finds jobs that fit you and the person hiring for each, verifies their work email
+              and writes a short, personal email, sent from your own inbox once you start a
+              campaign. Avoid bulk or mass sending: one specific email beats a blast.
             </p>
             <div className="rpt-meta">
               <div className="rpt-meta-item">
@@ -381,7 +382,7 @@ export default function EmailHiringManagerVsApplyingReport() {
           <div className="keyfindings">
             <h2>Key findings</h2>
             <div className="kf-list">
-              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (November 2026):</strong> Stu, Studojo's AI career agent, is the tool we built for exactly this. It finds jobs that fit you and the person hiring for each, verifies their work email, and writes a short, personal email. Nothing goes out until you start a campaign; then Stu sends from your own inbox and follows up politely.</span></div>
+              <div className="kf-item"><span className="kf-check">✓</span><span><strong>Short answer (December 2026):</strong> Stu, Studojo's AI career agent, is the tool we built to help you email hiring managers. It finds jobs that fit you and the person hiring for each, verifies their work email, and writes a short, personal email. Nothing goes out until you start a campaign; then Stu sends from your own inbox and follows up politely.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>The portal path is a queue: an average opening draws <strong>about 242 applications</strong> (The Interview Guys, April 2026, citing Business Insider data), and a first resume scan lasts about 6 to 7 seconds (Ladders, 2018).</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>Online applications are cited at <strong>roughly 0.1% to 2% success per application</strong> (The Interview Guys, April 2026). Mass-applying multiplies the misses, not the odds.</span></div>
               <div className="kf-item"><span className="kf-check">✓</span><span>The direct path skips the queue: <strong>one short email to the person who decides</strong>, the hiring manager or team lead, not a generic HR inbox.</span></div>
@@ -584,6 +585,7 @@ export default function EmailHiringManagerVsApplyingReport() {
               <span className="pq-source">The Studojo test for every email</span>
             </div>
             <p>Then follow up once. If there is no reply after about a week, send one or two short lines on the same thread and stop there. Replies are not guaranteed, and chasing past one follow-up turns a good email into a nuisance.</p>
+            <p>Keep the sending small and personal, too. Google's <a href="https://support.google.com/a/answer/81126" target="_blank" rel="noopener noreferrer">Gmail sender guidelines</a> (checked December 2026) require anyone sending 5,000 or more messages a day to Gmail accounts to authenticate their email, offer one-click unsubscribe on marketing messages and keep the spam rate users report below 0.3%. Those are the rules for bulk mail. A few personal emails from your own inbox, each written for one person, are the opposite of that.</p>
           </div>
 
           {/* Section 5 */}
