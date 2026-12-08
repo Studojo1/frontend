@@ -285,3 +285,24 @@ console.log("fellow-view: ok");
   assert.equal(late.me.completedWeeks, v.me.completedWeeks, "posting it late completes its first week again");
 }
 console.log("fellow-view: moved posts ok");
+
+// ---------------------------------------------------------------- Studojo posts first (8 Dec 2026)
+{
+  const stu = post(20, "2026-10-29", "ready", { kind: "studojo" });
+  const own = post(21, "2026-10-31", "ready");
+  const sameDay = post(22, "2026-10-29", "ready");
+  const before = post(23, "2026-10-27", "ready");
+  const sv = buildFellowView({ ...input, posts: [stu, own, sameDay, before] }, NOW);
+  const find = (id) => [...sv.me.thisWeek.posts, ...sv.me.history.flatMap((h) => h.missed)].find((p) => String(p.id) === String(id));
+  assert.equal(find(21).waitsFor.id, "20", "a personal post after an unposted Studojo post waits for it");
+  assert.equal(find(22).waitsFor.id, "20", "the same day counts too");
+  assert.equal(find(20).waitsFor, null, "the Studojo post itself never waits");
+  assert.equal(find(23).waitsFor, null, "a personal post due before it doesn't wait");
+  const done = buildFellowView({ ...input, posts: [{ ...stu, status: "posted", posted_at: at("2026-10-29") }, own] }, NOW);
+  assert.equal(done.me.thisWeek.posts.find((p) => String(p.id) === "21").waitsFor, null, "once the Studojo post is up, it unlocks");
+  // The page shows the lock: no post buttons, a way to the Studojo post, and Today points there.
+  assert.match(pageJs, /const waits = !posted && !locked && p\.waitsFor/);
+  assert.match(pageJs, /data-pick="\$\{esc\(waits\.id\)\}">Go to your Studojo post/);
+  assert.match(pageJs, /return p && p\.waitsFor \? findPost\(p\.waitsFor\.id\) \|\| p : p;/);
+}
+console.log("fellow-view: Studojo first ok");

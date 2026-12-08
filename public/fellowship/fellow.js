@@ -143,7 +143,8 @@
   const weekDone = () => dueCount() > 0 && postedCount() >= dueCount();
   const run = () => V.me.weeklyRun + (weekDone() ? 1 : 0);
   const doneWeeks = () => V.me.completedWeeks + (weekDone() ? 1 : 0);
-  const nextPost = () => counted().find((p) => p.status !== "posted") || null;
+  // The next post to put up; a personal one waiting on a Studojo post points to that post instead.
+  const nextPost = () => { const p = counted().find((x) => x.status !== "posted") || null; return p && p.waitsFor ? findPost(p.waitsFor.id) || p : p; };
   // Posts from earlier weeks that never went up: they can still be posted and marked, late.
   const latePosts = () => V.me.history.flatMap((w) => w.missed || []).map((m) => Object.assign({ status: "ready", late: true }, m)).sort(byDate);
   const findPost = (id) => weekPosts().find((p) => p.id === id) || latePosts().find((p) => p.id === id) || null;
@@ -368,6 +369,8 @@
       return;
     }
     const posted = p.status === "posted", photo = hasPhoto(p), copied = isCopied(p), locked = !posted && !!p.yourVersion;
+    // Studojo posts first (8 Dec 2026): a personal post waits while a Studojo post due on or before it isn't up.
+    const waits = !posted && !locked && p.waitsFor ? p.waitsFor : null;
     const n = (p.photos || []).length, busy = UP.photoBusy && UP.photoBusy.id === p.id;
     const sinceDays = posted ? diffDays(p.postedAt.slice(0, 10), today) : 0;
     const liWhen = posted ? (sinceDays === 0 ? "Now" : sinceDays + "d") : dshort(p.date);
@@ -389,7 +392,7 @@
         ${UP.open ? "" : `<button class="li-more" type="button" data-act="more" aria-controls="li-text" aria-expanded="false">…see more</button>`}
         ${media}${thumbs}${stats}
       </article>`;
-    const stock = !posted && !photo && p.photoHelp && !locked ? stockCard(p) : "";
+    const stock = !posted && !photo && p.photoHelp && !locked && !waits ? stockCard(p) : "";
     const step = posted ? 3 : photo || copied ? 2 : 1;
     const steps = `<div class="steps" aria-label="Steps">
         <span class="step ${step > 1 ? "done" : "now"}"><span class="n">${step > 1 ? ic("check") : 1}</span>Photo</span>
@@ -409,6 +412,13 @@
         </div>
       </div>`;
       notes.push(`Posted ${relDay(p.postedAt)}, ${timeOf(p.postedAt)}.${m ? (p.analyticsAt ? ` Numbers from your LinkedIn file, ${dmed(p.analyticsAt)}.` : "") : p.url ? " Its numbers come in with Sunday's file." : " Add its link so Sunday's file can find its numbers."}`);
+    } else if (waits) {
+      extra = `<div class="card">
+        <p class="card-label">Studojo post first</p>
+        <h2 class="h-sm">Post "${esc(waits.title)}" first</h2>
+        <p class="body">Your Studojo posts go up before your own ones. This post unlocks once that one is up.</p>
+      </div>`;
+      actions = `<div class="actions"><button class="btn btn-primary btn-wide" type="button" data-pick="${esc(waits.id)}">Go to your Studojo post${ic("chev")}</button></div>`;
     } else if (locked) {
       extra = `<div class="card">
         <p class="card-label">Your version</p>
@@ -442,7 +452,7 @@
       const away = diffDays(today, p.date);
       notes.push(p.late || away < 0 ? `This was due ${dow(p.date)}${p.late ? " " + dmed(p.date) : ""}. Post it when you can.`
         : `For ${away === 0 ? "today" : away === 1 ? "tomorrow" : dow(p.date)}. Post it as written: it's built to do well on LinkedIn.`);
-      if (!locked) {
+      if (!locked && !waits) {
         notes.push((photo ? "Add the same photo on LinkedIn too: the link only carries the text."
           : "Every post goes out with a photo: add yours here, or add it on LinkedIn and paste the post's link when you mark it.")
           + (p.kind === "studojo" ? " Tag @Studojo in it." : ""));
@@ -450,7 +460,7 @@
     }
     main.innerHTML = `${head}${bar}
       <div class="stack">${preview}${stock}${extra}</div>
-      ${locked ? "" : steps}${actions}
+      ${locked || waits ? "" : steps}${actions}
       ${notes.map((t) => `<p class="note">${esc(t)}</p>`).join("")}`;
     fitMore();
     const bar0 = $(".daybar"), on = bar0 && bar0.querySelector('[aria-pressed="true"]');

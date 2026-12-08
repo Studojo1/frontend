@@ -202,6 +202,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
   switch (body.intent) {
     case "copied": {
       const id = postId(body.postId);
+      await refuseBeforeStudojo(db, fellow, id);
       await db.execute(sql`
         UPDATE ugc_creator_posts SET copied_at = COALESCE(copied_at, now()), updated_at = now()
         WHERE id = ${id} AND creator_id = ${fellow.id} AND status = 'ready' AND due_date <= ${weekEnd}::date
@@ -234,6 +235,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
         `))[0];
         // Their own version goes out only once the team has approved it.
         if (before?.status === "ready" && before.rewrite_body) throw new FellowInputError(WAITING_VERSION, 409);
+        if (before?.status === "ready") await refuseBeforeStudojo(tx, fellow, id);
         if (before?.status === "ready" && !url && !photoTokens((before.photo_url as string | null) ?? null, fellow.id, id).length) {
           throw new FellowInputError(NEEDS_LINK, 409);
         }
@@ -604,6 +606,20 @@ async function stockSeen(fellow: FellowRow, post: number): Promise<{ avoid: Set<
     console.error("[fellow-page] reading stock photos seen failed:", e instanceof Error ? e.message : "unknown");
     return { avoid: new Set(), used: new Set() };
   }
+}
+
+const STUDOJO_FIRST = "Post your Studojo post first. This one unlocks once it's up.";
+/**
+ * Studojo posts first (the founder, 8 Dec 2026): a personal post can't be copied or marked posted while a Studojo
+ * post due on or before it isn't up yet. The page shows it locked; this is the same rule on our side.
+ */
+async function refuseBeforeStudojo(q: { execute: typeof db.execute }, fellow: FellowRow, id: number) {
+  const r = rows<Row>(await q.execute(sql`
+    SELECT 1 FROM ugc_creator_posts p
+    WHERE p.id = ${id} AND p.creator_id = ${fellow.id} AND p.status = 'ready' AND p.kind <> 'studojo'
+      AND EXISTS (SELECT 1 FROM ugc_creator_posts s WHERE s.creator_id = ${fellow.id} AND s.kind = 'studojo' AND s.status = 'ready' AND s.due_date <= p.due_date)
+  `));
+  if (r.length) throw new FellowInputError(STUDOJO_FIRST, 409);
 }
 
 /** Photos for one of the fellow's posts: what they searched for (q), or else the ones we picked for the post. */

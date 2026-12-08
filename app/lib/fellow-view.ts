@@ -532,6 +532,17 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
   const firstOpen = milestones.find((m) => m.status === "later" && m.weeks != null);
   if (firstOpen) (firstOpen as { status: string }).status = "next";
 
+  // Studojo posts first (the founder, 8 Dec 2026): a personal post stays locked while a Studojo post due on or
+  // before it isn't up yet. The admin puts each week's Studojo posts on its first days.
+  const studojoFirst = (p: FellowPostRow) => {
+    if (p.kind === "studojo" || p.status !== "ready") return null;
+    const due = dayOf(p.due_date);
+    const first = input.posts
+      .filter((q) => q.kind === "studojo" && q.status === "ready" && dayOf(q.due_date) <= due)
+      .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)[0];
+    return first ? { id: String(first.id), title: first.title, day: dowShort(dayOf(first.due_date)), date: dayOf(first.due_date) } : null;
+  };
+
   const postView = (p: FellowPostRow) => {
     const due = dayOf(p.due_date);
     const postedMs = toMs(p.posted_at);
@@ -542,7 +553,8 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
       return { id: String(p.id), day: dowShort(due), date: due, kind: p.kind === "studojo" ? "studojo" : "personal", title: p.title, body: "",
         status: "blocked", copiedAt: null, ownLine: null, postedAt: null, url: null, metrics: null, numbersDue: null, analyticsAt: null as string | null,
         photoIdea: null as string | null, photos: [] as string[], photoHelp: false,
-        yourVersion: null as { text: string; at: string } | null, versionReply: null as string | null };
+        yourVersion: null as { text: string; at: string } | null, versionReply: null as string | null,
+        waitsFor: null as { id: string; title: string; day: string; date: string } | null };
     }
     return {
       id: String(p.id),
@@ -568,6 +580,8 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
       // Their own version, with the team until they approve it (the post is locked meanwhile), or the team's note when they kept the original.
       yourVersion: !posted && p.rewrite_body ? { text: p.rewrite_body, at: Number.isFinite(toMs(p.rewrite_at)) ? istDateTime(toMs(p.rewrite_at)) : "" } : null,
       versionReply: !posted && !p.rewrite_body ? p.rewrite_reply || null : null,
+      // The Studojo post to put up before this one unlocks, or null.
+      waitsFor: posted ? null : studojoFirst(p),
     };
   };
 
@@ -590,7 +604,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
           .map((p) => {
             const v = postView(p);
             return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, body: v.body, ownLine: v.ownLine,
-              photoIdea: v.photoIdea, photos: v.photos, photoHelp: v.photoHelp, yourVersion: v.yourVersion, versionReply: v.versionReply };
+              photoIdea: v.photoIdea, photos: v.photos, photoHelp: v.photoHelp, yourVersion: v.yourVersion, versionReply: v.versionReply, waitsFor: v.waitsFor };
           }),
         posts: ps
           .filter((p) => isPosted(p) && Number.isFinite(toMs(p.posted_at)))
