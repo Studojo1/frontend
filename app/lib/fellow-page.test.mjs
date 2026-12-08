@@ -49,7 +49,7 @@ try {
       own_line TEXT, posted_at TIMESTAMPTZ, post_url TEXT, impressions INTEGER, reactions INTEGER, comments INTEGER,
       screenshot_url TEXT, metrics_at TIMESTAMPTZ, review JSONB, insight TEXT, insight_at TIMESTAMPTZ,
       photo_idea TEXT, photo_url TEXT, photo_help_at TIMESTAMPTZ, analytics_url TEXT, analytics JSONB,
-      rewrite_body TEXT, rewrite_at TIMESTAMPTZ, rewrite_reply TEXT,
+      rewrite_body TEXT, rewrite_at TIMESTAMPTZ, rewrite_reply TEXT, planned_due DATE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE ugc_creator_stories (id SERIAL PRIMARY KEY, creator_id INTEGER NOT NULL REFERENCES ugc_creators(id), prompt TEXT, text TEXT NOT NULL, spoken BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -674,6 +674,25 @@ try {
   assert.equal((await page.findCertificate(ID))?.name, "Cert Testfellow", "a fellow taken off the fellowship keeps a certificate they earned");
 
   assert.ok(kiran);
+
+  // ---------------------------------------------------------------- Studojo posts first (8 Dec 2026)
+  // A personal post stays locked while a Studojo post due on or before it isn't up: the page shows it, and the
+  // server refuses copying it or marking it posted. A personal post due before the Studojo one is free.
+  const kStu = (await setup.query(`INSERT INTO ugc_creator_posts (creator_id, title, body, kind, due_date, status, photo_url) VALUES (2, 'Studojo one', 'b', 'studojo', $1, 'ready', NULL) RETURNING id`, [tue])).rows[0].id;
+  const kPer = (await setup.query(`INSERT INTO ugc_creator_posts (creator_id, title, body, kind, due_date, status) VALUES (2, 'Own one', 'b', 'personal', $1, 'ready') RETURNING id`, [thu])).rows[0].id;
+  const kEarly = (await setup.query(`INSERT INTO ugc_creator_posts (creator_id, title, body, kind, due_date, status) VALUES (2, 'Early one', 'b', 'personal', $1, 'ready') RETURNING id`, [lastTue])).rows[0].id;
+  const kView = await page.loadFellowView(kiran);
+  const kPerView = kView.me.thisWeek.posts.find((p) => Number(p.id) === kPer);
+  assert.equal(kPerView.waitsFor && Number(kPerView.waitsFor.id), kStu, "the personal post names the Studojo post to put up first");
+  assert.equal(kView.me.thisWeek.posts.find((p) => Number(p.id) === kStu).waitsFor, null, "a Studojo post never waits");
+  await refused(() => page.applyFellowChange(kiran, { intent: "copied", postId: kPer }), 409, "can't copy it before the Studojo post");
+  await refused(() => page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: "https://www.linkedin.com/posts/kiran-own-activity-31" }), 409, "can't mark it posted before the Studojo post");
+  assert.equal((await one(`SELECT status, copied_at FROM ugc_creator_posts WHERE id = $1`, [kPer])).status, "ready");
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kEarly, url: "https://www.linkedin.com/posts/kiran-early-activity-32" });
+  assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [kEarly])).status, "posted", "a personal post due before the Studojo one is free");
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kStu, url: "https://www.linkedin.com/posts/kiran-stu-activity-33" });
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: "https://www.linkedin.com/posts/kiran-own-activity-31" });
+  assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [kPer])).status, "posted", "once the Studojo post is up, it unlocks");
   console.log("fellow-page: ok");
 } finally {
   if (appDb) await appDb.$client.end().catch(() => {});

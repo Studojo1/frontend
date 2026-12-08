@@ -269,3 +269,40 @@ for (const rule of [".card", ".li-text", ".ver-text", ".story-text"]) {
 }
 
 console.log("fellow-view: ok");
+
+// ---------------------------------------------------------------- moved up the calendar
+// A missed post that the admin moved up to this week (planned_due keeps the day it was first meant for): it shows
+// this week, but still counts against its first week, so that week isn't complete and the run doesn't grow.
+{
+  const moved = post(9, "2026-11-02", "ready", { planned_due: "2026-10-24" });
+  const mv = buildFellowView({ ...input, posts: [...posts, moved] }, NOW);
+  assert.ok(mv.me.thisWeek.posts.some((p) => String(p.id) === "9"), "a moved post shows in the week it's due now");
+  assert.equal(mv.me.completedWeeks, v.me.completedWeeks - 1, "its first week (21 Oct) is no longer complete");
+  assert.equal(mv.me.weeklyRun, 0, "and the run back from last week stops there");
+  const week21 = mv.me.history.find((h) => h.week === "2026-10-21");
+  assert.ok(week21 && !week21.complete && !week21.missed.some((p) => String(p.id) === "9"), "the first week shows incomplete, without listing the post twice");
+  const late = buildFellowView({ ...input, posts: [...posts, { ...moved, status: "posted", posted_at: at("2026-10-31") }] }, NOW);
+  assert.equal(late.me.completedWeeks, v.me.completedWeeks, "posting it late completes its first week again");
+}
+console.log("fellow-view: moved posts ok");
+
+// ---------------------------------------------------------------- Studojo posts first (8 Dec 2026)
+{
+  const stu = post(20, "2026-10-29", "ready", { kind: "studojo" });
+  const own = post(21, "2026-10-31", "ready");
+  const sameDay = post(22, "2026-10-29", "ready");
+  const before = post(23, "2026-10-27", "ready");
+  const sv = buildFellowView({ ...input, posts: [stu, own, sameDay, before] }, NOW);
+  const find = (id) => [...sv.me.thisWeek.posts, ...sv.me.history.flatMap((h) => h.missed)].find((p) => String(p.id) === String(id));
+  assert.equal(find(21).waitsFor.id, "20", "a personal post after an unposted Studojo post waits for it");
+  assert.equal(find(22).waitsFor.id, "20", "the same day counts too");
+  assert.equal(find(20).waitsFor, null, "the Studojo post itself never waits");
+  assert.equal(find(23).waitsFor, null, "a personal post due before it doesn't wait");
+  const done = buildFellowView({ ...input, posts: [{ ...stu, status: "posted", posted_at: at("2026-10-29") }, own] }, NOW);
+  assert.equal(done.me.thisWeek.posts.find((p) => String(p.id) === "21").waitsFor, null, "once the Studojo post is up, it unlocks");
+  // The page shows the lock: no post buttons, a way to the Studojo post, and Today points there.
+  assert.match(pageJs, /const waits = !posted && !locked && p\.waitsFor/);
+  assert.match(pageJs, /data-pick="\$\{esc\(waits\.id\)\}">Go to your Studojo post/);
+  assert.match(pageJs, /return p && p\.waitsFor \? findPost\(p\.waitsFor\.id\) \|\| p : p;/);
+}
+console.log("fellow-view: Studojo first ok");
