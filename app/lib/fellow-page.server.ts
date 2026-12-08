@@ -310,6 +310,7 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
         throw new FellowInputError(NO_STOCK, 503);
       }
       await addFellowImage("photo", fellow, body.postId, jpeg);
+      await noteStock(fellow, postId(body.postId), [pick.id], true);
       return;
     }
     case "numbers": {
@@ -564,11 +565,56 @@ async function openPost(fellow: FellowRow, rawPostId: unknown) {
   return { id, title: String(row!.title ?? ""), kind: String(row!.kind ?? ""), photoIdea: (row!.photo_idea as string | null) ?? null };
 }
 
+// Which stock photos each fellow was offered and used (8 Dec 2026), so they're never offered the same ones twice.
+// Only this page uses it.
+let stockTable: Promise<unknown> | null = null;
+const ensureStockTable = () => (stockTable ??= db.execute(sql`
+  CREATE TABLE IF NOT EXISTS ugc_creator_stock_seen (
+    creator_id INTEGER NOT NULL,
+    post_id INTEGER NOT NULL,
+    stock_id TEXT NOT NULL,
+    used BOOLEAN NOT NULL DEFAULT false,
+    at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (creator_id, post_id, stock_id)
+  )
+`).catch((e) => { stockTable = null; throw e; }));
+
+/** Writes down photos offered for (or used on) one of the fellow's posts. Never stops the page if it fails. */
+async function noteStock(fellow: FellowRow, post: number, ids: string[], used: boolean) {
+  if (!ids.length) return;
+  try {
+    await ensureStockTable();
+    for (const id of ids) {
+      await db.execute(sql`INSERT INTO ugc_creator_stock_seen (creator_id, post_id, stock_id, used) VALUES (${fellow.id}, ${post}, ${id}, ${used})
+        ON CONFLICT (creator_id, post_id, stock_id) DO UPDATE SET used = ugc_creator_stock_seen.used OR EXCLUDED.used`);
+    }
+  } catch (e) {
+    console.error("[fellow-page] noting stock photos failed:", e instanceof Error ? e.message : "unknown");
+  }
+}
+
+/** The photos a fellow shouldn't be offered for this post: offered for their other posts (last 120 days), or used. */
+async function stockSeen(fellow: FellowRow, post: number): Promise<{ avoid: Set<string>; used: Set<string> }> {
+  try {
+    await ensureStockTable();
+    const seen = rows<Row>(await db.execute(sql`SELECT post_id, stock_id, used FROM ugc_creator_stock_seen WHERE creator_id = ${fellow.id} AND (used OR at > now() - interval '120 days')`));
+    const used = new Set(seen.filter((r) => r.used === true).map((r) => String(r.stock_id)));
+    return { avoid: new Set(seen.filter((r) => r.used === true || Number(r.post_id) !== post).map((r) => String(r.stock_id))), used };
+  } catch (e) {
+    console.error("[fellow-page] reading stock photos seen failed:", e instanceof Error ? e.message : "unknown");
+    return { avoid: new Set(), used: new Set() };
+  }
+}
+
 /** Photos for one of the fellow's posts: what they searched for (q), or else the ones we picked for the post. */
 export async function stockPicks(fellow: FellowRow, rawPostId: unknown, q?: unknown): Promise<StockPick[]> {
   const post = await openPost(fellow, rawPostId);
+  const seen = await stockSeen(fellow, post.id);
   try {
-    return q ? await stockSearch(q) : await stockFor(post);
+    if (q) return await stockSearch(q, undefined, seen.used);
+    const picks = await stockFor(post, undefined, { avoid: seen.avoid });
+    await noteStock(fellow, post.id, picks.map((p) => p.id), false);
+    return picks;
   } catch (e) {
     console.error("[fellow-page] stock search failed:", e instanceof Error ? e.message : "unknown");
     throw new FellowInputError(NO_STOCK, 503);
