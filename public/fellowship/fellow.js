@@ -167,6 +167,9 @@
   function boot() {
     const dot = $("#me-dot");
     if (dot) dot.textContent = V.me.initials;
+    // A fellow on another programme (Internship 2.0) sees its name under "Growth Fellowship".
+    const name = $(".brand > span");
+    if (name && V.program.label) name.insertAdjacentHTML("beforeend", `<small class="brand-sub">${esc(V.program.label)}</small>`);
     document.body.insertAdjacentHTML("beforeend", `
       <dialog class="sheet" id="sheet" aria-labelledby="sheet-t"></dialog>
       <input class="sr-only" id="photo-file" type="file" accept="image/*" multiple tabindex="-1" aria-hidden="true">

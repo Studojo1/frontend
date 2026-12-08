@@ -152,6 +152,8 @@ assert.deepEqual(v.me.connections, {
 assert.equal(v.me.headline, "BBA student at Test College | Growth Fellow at Studojo | Marketing");
 assert.equal(v.me.course, "BBA, 3rd year");
 assert.equal(v.me.cohort, "Cohort A");
+assert.equal(v.program.label, "", "no programme label for a fellow on the fellowship itself");
+assert.equal(buildFellowView({ ...input, fellow: { ...fellow, programme_label: " Internship 2.0 " } }, NOW).program.label, "Internship 2.0", "a fellow on another programme sees its name");
 
 // Nothing about other fellows reaches a fellow's page: no counts, rankings or news (the founder, 8 Nov 2026).
 assert.deepEqual(Object.keys(v.me).filter((k) => /cohort/i.test(k)), ["cohort"], "only their own cohort's label");

@@ -77,7 +77,7 @@ export async function fellowRateLimit(request: Request) {
 /** The fellow at this address, or null (unknown, or removed from the programme). */
 export async function findFellow(slug: string): Promise<FellowRow | null> {
   const r = await db.execute(sql`
-    SELECT id, slug, full_name, college, field, cohort, status, connections_at_join, joined_at, linkedin_url, application_id
+    SELECT id, slug, full_name, college, field, cohort, status, connections_at_join, joined_at, linkedin_url, application_id, programme_label
     FROM ugc_creators
     WHERE slug = ${slug} AND status <> 'removed'
     LIMIT 1
