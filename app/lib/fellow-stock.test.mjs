@@ -31,10 +31,28 @@ assert.deepEqual(await modelPicks({ photoIdea: "x", title: "y" }, async () => "n
 assert.deepEqual(spread([1, 2, 3, 4, 5], "x").length, 5);
 assert.ok(new Set(["1", "2", "3", "4", "5", "6", "7", "8"].map((s) => spread([1, 2, 3, 4], s)[0])).size > 1, "different posts start in different places");
 
-// With the model down, the photo idea's words still pick from the real library.
-const picks = await stockFor({ id: 1, photoIdea: "A photo of your desk with your laptop and notes", title: "t", kind: "personal" }, async () => { throw new Error("down"); });
+// With the model and Openverse down, the photo idea's words still pick from the real library.
+const down = async () => { throw new Error("down"); };
+const picks = await stockFor({ id: 1, photoIdea: "A photo of your desk with your laptop and notes", title: "t", kind: "personal" }, down, { live: down });
 assert.ok(picks.length >= 3 && picks.length <= 6, "a handful of pictures");
 assert.ok(picks.every((p) => LIBRARY.some((x) => x.id === p.id && x.src === p.src)), "only library pictures are offered");
+
+// Never the same photos twice for one fellow (8 Dec 2026): what their other posts were offered, or what they used,
+// isn't offered again; fresh photos from the directory fill in when the library runs thin.
+const freshHit = (i) => ({ id: `6adcab40-54a1-4192-ada8-9696${String(8000000 + i).padStart(8, "0")}`, title: `Laptop ${i}`, url: `https://pd.w.org/2025/0${i}/laptop.jpg`, license: "cc0", source: "wordpress" });
+const idea = { photoIdea: "Your laptop with code open on your desk", title: "A post about code", kind: "personal" };
+const first = await stockFor({ id: 901, ...idea }, down, { live: down });
+const avoid = new Set(first.map((p) => p.id));
+let asked = "";
+const second = await stockFor({ id: 902, ...idea }, down, { avoid, live: async (q) => { asked = q; return [1, 2, 3, 4, 5, 6, 7].map(freshHit); } });
+assert.equal(second.length, 6);
+assert.ok(second.every((p) => !avoid.has(p.id)), "nothing the fellow was already offered");
+assert.ok(second.some((p) => p.src.includes("/laptop.jpg")), "fresh photos fill in");
+assert.match(asked, /laptop/, "searched with the photo idea's words");
+const model = async () => JSON.stringify({ picks: LIBRARY.slice(0, 8).map((_, i) => i + 1) });
+const used = new Set(LIBRARY.slice(0, 3).map((p) => p.id));
+const third = await stockFor({ id: 903, ...idea }, model, { avoid: used, live: down });
+assert.ok(third.every((p) => !used.has(p.id)) && third.length === 6, "the model's picks, minus what they used");
 
 // The fellow's own search: library matches first, then the photo directory's own results, only usable ones.
 const UUID = "6adcab40-54a1-4192-ada8-96968da73762";
@@ -51,6 +69,7 @@ assert.ok(found.some((p) => p.id === UUID), "the live result is in");
 assert.ok(!found.some((p) => p.id.endsWith("763")), "the unusable one isn't");
 assert.ok((await stockSearch("chai desk", async () => { throw new Error("down"); })).length > 0, "the library still answers when Openverse is down");
 assert.deepEqual(await stockSearch("  !!  ", async () => [hit()]), [], "an empty search finds nothing");
+assert.deepEqual(await stockSearch("chai laptop", async () => [hit()], new Set([UUID])).then((r) => r.filter((p) => p.id === UUID)), [], "a photo they already used isn't offered again");
 
 // The chosen photo is looked up again: the library, or Openverse by id. The page's copy is never trusted.
 assert.equal((await stockById(LIBRARY[0].id, async () => { throw new Error("not called"); })).src, LIBRARY[0].src);

@@ -13,6 +13,10 @@
 // and the whole WordPress Photo Directory (live, through Openverse), and pick one. Until they search, the page
 // shows a varied set we picked for the post (gpt-4o-mini, from the library; the photo idea's words if it can't
 // be reached), and they can take one of those or search for their own.
+//
+// Never the same photos twice for one fellow (8 Dec 2026: a fellow who posts on one subject kept being offered the
+// same few, so he stopped adding photos): a photo their other posts were offered, or one they used, isn't offered
+// again. When the library runs thin for them, fresh photos from the whole directory (Openverse) fill the picks.
 import LIBRARY from "./fellow-stock-library.json";
 
 const AZURE_ENDPOINT = (process.env.AZURE_OPENAI_ENDPOINT ?? "").replace(/\/+$/, "");
@@ -134,16 +138,46 @@ export function spread<T>(list: T[], seed: string): T[] {
 }
 
 const picked = new Map<string, { at: number; picks: StockPick[] }>();
+const fresh = new Map<string, { at: number; picks: StockPick[] }>();
 
-/** Up to six pictures for a post, best match first; the same post gets the same pictures all day. */
-export async function stockFor(post: { id: number | string; photoIdea: string | null; title: string; kind: string }, ask?: StockAsk): Promise<StockPick[]> {
+/** Photos from the whole directory for some words (cached for the day); none if Openverse can't be reached. */
+async function liveFor(q: string, live: (q: string) => Promise<Hit[]>): Promise<StockPick[]> {
+  const hit = fresh.get(q);
+  if (hit && Date.now() - hit.at < DAY) return hit.picks;
+  try {
+    const picks = (await live(q)).map(hitToPick).filter((p): p is StockPick => !!p);
+    if (fresh.size > 500) fresh.clear();
+    fresh.set(q, { at: Date.now(), picks });
+    return picks;
+  } catch (e) {
+    console.error("[fellow-stock] fresh photos failed:", e instanceof Error ? e.message : "unknown");
+    return [];
+  }
+}
+
+export interface StockOptions {
+  /** Photos this fellow's other posts were offered, or that they used: never offered again. */
+  avoid?: ReadonlySet<string>;
+  live?: (q: string) => Promise<Hit[]>;
+}
+
+/**
+ * Up to six pictures for a post, best match first; the same post gets the same pictures all day. Nothing in
+ * `avoid`. The model's library picks come first; when fewer than six are left, fresh photos from the directory for
+ * the photo idea's words fill in, then the library's word matches.
+ */
+export async function stockFor(post: { id: number | string; photoIdea: string | null; title: string; kind: string }, ask?: StockAsk, opts: StockOptions = {}): Promise<StockPick[]> {
+  const avoid = opts.avoid ?? new Set<string>();
   const key = `${post.id}\n${post.title}\n${post.photoIdea ?? ""}`;
   const hit = picked.get(key);
-  if (hit && Date.now() - hit.at < DAY) return hit.picks;
-  const fromModel = await modelPicks(post, ask);
-  const fromWords = rankByWords(stockWords(post.photoIdea, post.kind));
-  const all = [...fromModel, ...fromWords.filter((p) => !fromModel.includes(p))];
-  const picks = spread(all.slice(0, 10), String(post.id)).slice(0, PICKS).map(toPick);
+  if (hit && Date.now() - hit.at < DAY && hit.picks.every((p) => !avoid.has(p.id))) return hit.picks;
+  const fromModel = (await modelPicks(post, ask)).filter((p) => !avoid.has(p.id)).map(toPick);
+  const words = stockWords(post.photoIdea, post.kind);
+  const fromLive = fromModel.length < PICKS ? (await liveFor(words.slice(0, 3).join(" "), opts.live ?? openverse)).filter((p) => !avoid.has(p.id)) : [];
+  const fromWords = rankByWords(words).filter((p) => !avoid.has(p.id)).map(toPick);
+  const all: StockPick[] = [];
+  for (const p of [...fromModel, ...fromLive, ...fromWords]) if (!all.some((x) => x.id === p.id)) all.push(p);
+  const picks = spread(all.slice(0, 10), String(post.id)).slice(0, PICKS);
   // A failed model call isn't remembered for the day: the next look tries it again.
   if (fromModel.length) {
     if (picked.size > 500) picked.clear();
@@ -156,7 +190,7 @@ const thumbOf = (id: string) => `${SEARCH}${id}/thumb/`;
 const toPick = (p: { id: string; desc: string; src: string }): StockPick => ({ id: p.id, title: p.desc, src: p.src, thumb: thumbOf(p.id) });
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-interface Hit { id?: unknown; title?: unknown; url?: unknown; license?: unknown; source?: unknown }
+export interface Hit { id?: unknown; title?: unknown; url?: unknown; license?: unknown; source?: unknown }
 /** A WordPress Photo Directory photo from Openverse, if it's one the page can offer: public domain, a JPEG on pd.w.org. */
 export function hitToPick(r: Hit): StockPick | null {
   const id = typeof r.id === "string" && ID.test(r.id) ? r.id : null;
@@ -178,11 +212,11 @@ const searched = new Map<string, { at: number; picks: StockPick[] }>();
  * The fellow's own search: matching photos from the library first, then the WordPress Photo Directory's own
  * search (Openverse). If Openverse is down or out of searches for the day, the library's matches still come back.
  */
-export async function stockSearch(raw: unknown, live: (q: string) => Promise<Hit[]> = openverse): Promise<StockPick[]> {
+export async function stockSearch(raw: unknown, live: (q: string) => Promise<Hit[]> = openverse, used: ReadonlySet<string> = new Set()): Promise<StockPick[]> {
   const q = searchQuery(raw);
   if (!q) return [];
   const hit = searched.get(q);
-  if (hit && Date.now() - hit.at < DAY) return hit.picks;
+  if (hit && Date.now() - hit.at < DAY) return hit.picks.filter((p) => !used.has(p.id));
   const words = q.split(" ").filter((w) => w.length > 2 && !FILLER.has(w));
   const fromLib = rankByWords(words).filter((p) => words.some((w) => `${p.desc} ${p.tags.join(" ")}`.toLowerCase().includes(w))).slice(0, 6).map(toPick);
   let fromLive: StockPick[] = [];
@@ -198,7 +232,7 @@ export async function stockSearch(raw: unknown, live: (q: string) => Promise<Hit
     if (searched.size > 500) searched.clear();
     searched.set(q, { at: Date.now(), picks });
   }
-  return picks;
+  return picks.filter((p) => !used.has(p.id));
 }
 
 async function openverse(q: string): Promise<Hit[]> {
