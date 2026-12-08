@@ -269,3 +269,19 @@ for (const rule of [".card", ".li-text", ".ver-text", ".story-text"]) {
 }
 
 console.log("fellow-view: ok");
+
+// ---------------------------------------------------------------- moved up the calendar
+// A missed post that the admin moved up to this week (planned_due keeps the day it was first meant for): it shows
+// this week, but still counts against its first week, so that week isn't complete and the run doesn't grow.
+{
+  const moved = post(9, "2026-11-02", "ready", { planned_due: "2026-10-24" });
+  const mv = buildFellowView({ ...input, posts: [...posts, moved] }, NOW);
+  assert.ok(mv.me.thisWeek.posts.some((p) => String(p.id) === "9"), "a moved post shows in the week it's due now");
+  assert.equal(mv.me.completedWeeks, v.me.completedWeeks - 1, "its first week (21 Oct) is no longer complete");
+  assert.equal(mv.me.weeklyRun, 0, "and the run back from last week stops there");
+  const week21 = mv.me.history.find((h) => h.week === "2026-10-21");
+  assert.ok(week21 && !week21.complete && !week21.missed.some((p) => String(p.id) === "9"), "the first week shows incomplete, without listing the post twice");
+  const late = buildFellowView({ ...input, posts: [...posts, { ...moved, status: "posted", posted_at: at("2026-10-31") }] }, NOW);
+  assert.equal(late.me.completedWeeks, v.me.completedWeeks, "posting it late completes its first week again");
+}
+console.log("fellow-view: moved posts ok");
