@@ -366,3 +366,24 @@ button.card { width: 100%; text-align: left; }
 .week > div { min-width: 0; }
 @media (max-width: 420px) { .days { gap: 5px; } .day { width: 30px; height: 30px; font-size: 11.5px; } .week { gap: 16px; } }
 .sheet p.err, .card p.err { color: var(--bad); }
+
+/* A certificate's credential (You) and its public check page (/fellowship-growth/verify/<ID>). Harsh, 3 Dec 2026. */
+.cred { margin: 10px 0 0; display: grid; gap: 10px; }
+.cred > div { display: grid; gap: 2px; }
+.cred dt { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.cred dd { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink); }
+.cred code { font: 600 15px/1.3 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .02em; }
+.cred a { color: var(--accent); word-break: break-all; }
+.cred .btn-link { font-size: 14px; }
+.cred-add { margin-top: 14px; min-height: 44px; padding: 0 20px; font-size: 15px; }
+.item-more .cred-own { margin-top: 14px; }
+.cert-check { display: grid; gap: 6px; }
+.message .cert-ok { margin: 0; display: inline-flex; align-items: center; gap: 8px; color: var(--good); font-weight: 600; }
+.cert-ok .ic { width: 22px; height: 22px; background: var(--good-soft); border-radius: 50%; padding: 3px; stroke-width: 2.4; }
+.cert-check h1 { margin-top: 6px; }
+.cert-check > p:not(.cert-ok):not(.cert-about) { margin-top: 0; font-size: 17px; color: var(--ink); }
+.cert-facts { margin: 14px 0 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.cert-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cert-facts dt { color: var(--ink-2); }
+.cert-facts dd { margin: 0; font-weight: 600; text-align: right; }
+.message .cert-about { margin-top: 14px; font-size: 14px; color: var(--ink-2); }

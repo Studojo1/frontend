@@ -1005,6 +1005,14 @@
   /* ================================================================ You: where you're headed */
   const UY = { howto: false };
   const isCert = (m) => /certificate/i.test(m.name) || m.id === "trial" || m.id === "month";
+  const monthYear = (day) => { const [y, mo] = String(day || "").split("-"); return y && MONL[Number(mo) - 1] ? `${MONL[Number(mo) - 1]} ${y}` : ""; };
+  // LinkedIn's own "Add to profile" link, filled in. For some people it opens the form empty, so the steps stay.
+  const liAddUrl = (m, cred) => {
+    const q = new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: m.name, organizationName: "Studojo", certId: cred.id, certUrl: cred.url });
+    const [y, mo] = String(m.earnedOn || "").split("-");
+    if (y && mo) { q.set("issueYear", y); q.set("issueMonth", String(Number(mo))); }
+    return "https://www.linkedin.com/profile/add?" + q.toString();
+  };
   const msIcon = (m) => (/outreach/i.test(m.id + " " + m.name) ? "tool" : m.weeks == null || /hiring|top performer|pipeline/i.test(m.id + " " + m.name) ? "star" : "cert");
   function drawYou() {
     const M = V.me, done = doneWeeks();
@@ -1016,9 +1024,18 @@
       const isNext = nx && m.id === nx.id;
       const sub = m.earned ? `Earned ${m.earnedOn ? dmed(m.earnedOn) : "this week"}` : isNext ? `After ${m.weeks} weeks. ${plural(m.toGo, "week")} to go` : m.weeks != null ? `After ${m.weeks} weeks` : "For top performers";
       const how = m.earned && isCert(m);
+      // Its credential: the ID and the public address that checks it, for LinkedIn's Credential ID and URL (Harsh, 3 Dec 2026).
+      const cred = how && m.credential ? m.credential : null;
+      const month = how ? monthYear(m.earnedOn) : "";
       return `<div class="item"><span class="ic-bubble ${m.earned ? "good" : isNext ? "blue" : ""}">${ic(m.earned ? "check" : msIcon(m))}</span><span class="item-main"><span class="item-title">${esc(m.name)}</span><span class="item-sub">${esc(sub)}</span></span></div>
-        ${how ? `<div class="item-more"><button class="btn-link" type="button" data-act="howto" aria-expanded="${UY.howto}" aria-controls="howto">Add it to your LinkedIn profile</button>
-          <ol id="howto" ${UY.howto ? "" : "hidden"}><li>On LinkedIn, open your profile and tap Add section.</li><li>Choose Licenses and certifications.</li><li>Name: ${esc(m.name)}. Issuing organisation: Studojo.</li></ol></div>` : ""}`;
+        ${how ? `<div class="item-more">
+          ${cred ? `<dl class="cred">
+            <div><dt>Credential ID</dt><dd><code>${esc(cred.id)}</code><button class="btn-link" type="button" data-act="copy-cred" data-v="${esc(cred.id)}">Copy</button></dd></div>
+            <div><dt>Credential URL</dt><dd><a href="${esc(cred.url)}" target="_blank" rel="noopener noreferrer">${esc(cred.url.replace(/^https:\/\//, ""))}</a><button class="btn-link" type="button" data-act="copy-cred" data-v="${esc(cred.url)}">Copy</button></dd></div>
+          </dl>
+          <a class="btn btn-primary cred-add" href="${esc(liAddUrl(m, cred))}" target="_blank" rel="noopener noreferrer">Add to LinkedIn</a>` : ""}
+          <p class="cred-own"><button class="btn-link" type="button" data-act="howto" aria-expanded="${UY.howto}" aria-controls="howto">${cred ? "Or add it yourself" : "Add it to your LinkedIn profile"}</button></p>
+          <ol id="howto" ${UY.howto ? "" : "hidden"}><li>On LinkedIn, open your profile and tap Add section.</li><li>Choose Licenses and certifications.</li><li>Name: ${esc(m.name)}. Issuing organisation: Studojo.</li>${month ? `<li>Issue date: ${esc(month)}.</li>` : ""}${cred ? `<li>Credential ID: ${esc(cred.id)}. Credential URL: the address above.</li>` : ""}</ol></div>` : ""}`;
     };
     main.innerHTML = `
       <p class="eyebrow">${[M.cohort ? esc(M.cohort) : "", "Week " + nf(M.weekNo)].filter(Boolean).join(" · ")}</p>
@@ -1271,6 +1288,7 @@
 
     // ---------- You
     if (act === "howto") { UY.howto = !UY.howto; drawYou(); focusEl('[data-act="howto"]'); return; }
+    if (act === "copy-cred") { const ok = await copyText(b.dataset.v || ""); toast(ok ? "Copied" : "Couldn't copy. Select it and copy it yourself.", ok ? undefined : "error"); return; }
     if (act === "conn-edit") { openConnections(); return; }
     if (act === "conn-save") {
       const n = toInt($("#conn-n").value);

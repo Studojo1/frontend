@@ -9,7 +9,7 @@
 // You). Every tab gets the same shell with body[data-page] set; fellow.js draws it.
 
 /** Bump when anything in public/fellowship/ changes, so browsers fetch the new files. */
-export const ASSET_VERSION = "20261120a";
+export const ASSET_VERSION = "20261205a";
 
 export const PAGE_HEADERS: Record<string, string> = {
   "Content-Type": "text/html; charset=utf-8",
@@ -108,4 +108,33 @@ export function fellowPageHtml(state: "ok" | "missing" | "error", page: FellowPa
   if (state === "ok" && slug) return pageShell(page, slug);
   if (state === "error") return message("We couldn't load your page", "Something went wrong on our side. Please try again in a minute.");
   return message("This link isn't working", "Check you opened the whole link from your message. If it still doesn't open, ask the Studojo team on WhatsApp for your link.");
+}
+
+// ---------------------------------------------------------------- a certificate's public check
+
+const escHtml = (v: string) => v.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+const CHECK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/**
+ * The page a certificate's Credential URL opens (/fellowship-growth/verify/<ID>): who earned which certificate and when,
+ * or that there is no such certificate. Anyone can open it; it shows nothing else of the fellow.
+ */
+export function certificatePageHtml(c: { id: string; name: string; certificate: string; issuedOn: string | null } | null): string {
+  if (!c) return message("We couldn't find this certificate", "Check the credential ID was copied in full, for example SGF-7K3M-Q9TX. If it still doesn't show, there is no Growth Fellowship certificate with that ID.");
+  const facts = [["Issued on", c.issuedOn ?? ""], ["Issued by", "Studojo"], ["Credential ID", c.id]].filter(([, v]) => v);
+  return `${head("Certificate check", "message")}
+<header class="top"><div class="top-in">
+  <span class="brand">${LOGO}<span>Growth Fellowship</span></span>
+</div></header>
+<main class="page" id="main">
+  <div class="card message cert-check">
+    <p class="cert-ok">${CHECK}<span>Verified certificate</span></p>
+    <h1>${escHtml(c.name)}</h1>
+    <p>earned the <b>${escHtml(c.certificate)}</b> in the Studojo Growth Fellowship.</p>
+    <dl class="cert-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${escHtml(v)}</dd></div>`).join("")}</dl>
+    <p class="cert-about">The Growth Fellowship is Studojo's programme for students growing their presence on LinkedIn. Fellows post every week, and earn a certificate for each full month of posting.</p>
+  </div>
+</main>
+</body>
+</html>`;
 }

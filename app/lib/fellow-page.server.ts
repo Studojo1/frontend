@@ -6,6 +6,7 @@ import { proofStore } from "~/lib/fellow-proof.server";
 import { CoachUnavailable, readBack, type CoachAsk, type CoachProfile } from "~/lib/fellow-coach.server";
 import { stockById, stockFor, stockJpeg, stockSearch, StockTooBig, type StockPick } from "~/lib/fellow-stock.server";
 import { fileWeekOf, postsWithFileNumbers } from "~/lib/fellowship-files";
+import { credentialId, credentialUrl, isCertificate, normaliseCredentialId } from "~/lib/fellow-credential.server";
 import {
   activityOf,
   AnalyticsFileError,
@@ -17,6 +18,8 @@ import {
 } from "~/lib/fellow-analytics.server";
 import {
   buildFellowView,
+  displayName,
+  milestonesOf,
   PHOTOS_PER_POST,
   photoTokens,
   PROOF_CONTAINER,
@@ -83,7 +86,7 @@ export async function findFellow(slug: string): Promise<FellowRow | null> {
 }
 
 export async function loadFellowView(fellow: FellowRow, now: Date = new Date()): Promise<FellowView> {
-  const [application, savedPosts, stories, connections, rules, analytics, fileWeeks] = await Promise.all([
+  const [application, savedPosts, stories, connections, rules, analytics, fileWeeks, token] = await Promise.all([
     fellow.application_id
       ? db.execute(sql`SELECT course, year_of_study, city FROM ugc_applications WHERE id = ${fellow.application_id}`)
           .then((r) => rows<ApplicationRow>(r)[0] ?? null)
@@ -134,10 +137,52 @@ export async function loadFellowView(fellow: FellowRow, now: Date = new Date()):
       ORDER BY uploaded_at
     `).then((r) => rows<Row>(r).map((x) => fileWeekOf({ uploaded_at: x.uploaded_at, period_start: x.period_start, period_end: x.period_end, posts: x.posts })))
       .catch(() => []),
+    // Their private token, only to work out their certificates' credential IDs. It never leaves the server.
+    db.execute(sql`SELECT token FROM ugc_creators WHERE id = ${fellow.id}`)
+      .then((r) => { const t = rows<Row>(r)[0]?.token; return typeof t === "string" && t ? t : null; })
+      .catch(() => null),
   ]);
   // A post their files cover shows its numbers, so they aren't asked to type them in (Harsh, 26 Nov 2026).
   const posts = postsWithFileNumbers(savedPosts, fileWeeks);
-  return buildFellowView({ fellow, application, posts, stories, connections, rules, analytics }, now.getTime());
+  const view = buildFellowView({ fellow, application, posts, stories, connections, rules, analytics }, now.getTime());
+  // An earned certificate carries its credential ID and the public address that checks it (Harsh, 3 Dec 2026).
+  const milestones = view.me.milestones.map((m) => ({
+    ...m,
+    credential: token && m.status === "earned" && isCertificate(m) ? { id: credentialId(token, m.id), url: credentialUrl(credentialId(token, m.id)) } : null,
+  }));
+  return { ...view, me: { ...view.me, milestones } };
+}
+
+// ---------------------------------------------------------------- a certificate's public check
+
+export interface CheckedCertificate { id: string; name: string; certificate: string; issuedOn: string | null }
+
+/**
+ * The certificate a credential ID belongs to, if it was earned (anyone can check one: the ID is on the fellow's
+ * LinkedIn profile). Only the name, the certificate and the day it was earned come back: nothing else of the fellow.
+ * A fellow taken off the fellowship keeps a certificate they earned.
+ */
+export async function findCertificate(rawId: unknown): Promise<CheckedCertificate | null> {
+  const id = normaliseCredentialId(rawId);
+  if (!id) return null;
+  const rules = await db.execute(sql`SELECT rules FROM ugc_programme WHERE id = 1`)
+    .then((r) => (rows<Row>(r)[0]?.rules ?? null) as ProgrammeRules | null)
+    .catch(() => null);
+  const certs = milestonesOf(rules).filter(isCertificate).map((m) => m.id);
+  if (!certs.length) return null;
+  const all = rows<FellowRow & { token: string | null }>(await db.execute(sql`
+    SELECT id, slug, full_name, college, field, cohort, status, connections_at_join, joined_at, linkedin_url, application_id, token
+    FROM ugc_creators WHERE token IS NOT NULL
+  `));
+  for (const f of all) {
+    const milestoneId = certs.find((m) => f.token && credentialId(f.token, m) === id);
+    if (!milestoneId) continue;
+    const { token: _token, ...fellow } = f;
+    const m = (await loadFellowView(fellow)).me.milestones.find((x) => x.id === milestoneId);
+    if (!m || m.status !== "earned") return null;
+    return { id, name: displayName(fellow.full_name), certificate: m.name, issuedOn: "earnedOn" in m ? (m.earnedOn ?? null) : null };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- what the page can change
