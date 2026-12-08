@@ -41,7 +41,7 @@ try {
     CREATE TABLE ugc_creators (
       id SERIAL PRIMARY KEY, application_id INTEGER, token TEXT NOT NULL, full_name TEXT NOT NULL, email TEXT, whatsapp TEXT,
       linkedin_url TEXT, college TEXT, field TEXT, cohort TEXT, status TEXT NOT NULL DEFAULT 'active', connections_at_join INTEGER,
-      joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), slug TEXT, team_notes TEXT, learnings TEXT, nudged_at TIMESTAMPTZ
+      joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), slug TEXT, team_notes TEXT, learnings TEXT, nudged_at TIMESTAMPTZ, programme_label TEXT
     );
     CREATE TABLE ugc_creator_posts (
       id SERIAL PRIMARY KEY, creator_id INTEGER NOT NULL REFERENCES ugc_creators(id), title TEXT NOT NULL, body TEXT NOT NULL,
@@ -111,7 +111,7 @@ try {
   // ---------------------------------------------------------------- reading
   const asha = await page.findFellow("asha-k3m9x2qa");
   assert.ok(asha, "an active fellow is found by their address");
-  assert.deepEqual(Object.keys(asha).sort(), ["application_id", "cohort", "college", "connections_at_join", "field", "full_name", "id", "joined_at", "linkedin_url", "slug", "status"], "only the allow-listed columns are read");
+  assert.deepEqual(Object.keys(asha).sort(), ["application_id", "cohort", "college", "connections_at_join", "field", "full_name", "id", "joined_at", "linkedin_url", "programme_label", "slug", "status"], "only the allow-listed columns are read");
   assert.equal(await page.findFellow("gone-z5y4x3w2"), null, "a removed fellow's address stops working");
   assert.equal(await page.findFellow("nobody-k3m9x2qa"), null);
   const kiran = await page.findFellow("kiran-p7w2m4tq");

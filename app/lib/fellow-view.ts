@@ -24,6 +24,8 @@ export interface FellowRow {
   joined_at: string | Date;
   linkedin_url: string | null;
   application_id: number | null;
+  /** The programme they're on when it isn't the fellowship itself ("Internship 2.0", the founder, 8 Dec 2026). */
+  programme_label?: string | null;
 }
 
 export interface ApplicationRow {
@@ -653,6 +655,8 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     program: {
       name: "Studojo Growth Fellowship",
       cohort: cohortLabel(fellow.cohort),
+      // Shown under "Growth Fellowship" at the top of the page; "" for everyone on the fellowship itself.
+      label: (fellow.programme_label ?? "").trim().slice(0, 40),
       today,
       weekStart: thisWeek,
       postingDays: Array.isArray(rules?.postingDays) ? rules.postingDays : ["Mon", "Tue", "Wed", "Thu", "Fri"],
