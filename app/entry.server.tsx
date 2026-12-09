@@ -50,6 +50,10 @@ export default function handleRequest(
     return new Response(null, { status: 301, headers: { Location: url.toString() } });
   }
 
+  // APP NOINDEX (9 Dec 2026, the owner: "app.studojo.com is used for our B2B product. It doesn't need to be indexed"):
+  // every page on app.studojo.com says noindex (Google held about 100 of its URLs: copies of the blog and blog searches).
+  if ((request.headers.get("host") || "").toLowerCase().split(":")[0] === "app.studojo.com") responseHeaders.set("X-Robots-Tag", "noindex");
+
   // https://httpwg.org/specs/rfc9110.html#HEAD
   if (request.method.toUpperCase() === "HEAD") {
     setPageSecurityHeaders(responseHeaders);
