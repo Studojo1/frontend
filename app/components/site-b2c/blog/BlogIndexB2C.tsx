@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, MouseEvent } from "react";
 import { Link } from "react-router";
 import { Header, Footer } from "~/components";
 import { REPORTS } from "../site-links";
@@ -35,7 +35,21 @@ interface Props {
   jsonLd: Record<string, unknown>;
 }
 
+/** The address of a blog index page: /blog for page 1, /blog?page=N after it, the search kept. Pure. */
+export function blogPageHref(n: number, search = ""): string {
+  const q = new URLSearchParams();
+  if (n > 1) q.set("page", String(n));
+  if (search) q.set("search", search);
+  const s = q.toString();
+  return s ? `/blog?${s}` : "/blog";
+}
+
 export function BlogIndexB2C({ posts, loading, page, totalPages, search, searchInput, setSearchInput, onSearch, loadPosts, jsonLd }: Props) {
+  const go = (n: number) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    loadPosts(n, search);
+  };
   return (
     <div className="sv-blog-wrap">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -93,29 +107,46 @@ export function BlogIndexB2C({ posts, loading, page, totalPages, search, searchI
               </div>
 
               {totalPages > 1 && (
-                <nav className="sv-blog-pages" aria-label="pages">
-                  <button
-                    type="button"
-                    onClick={() => loadPosts(Math.max(1, page - 1), search)}
-                    disabled={page === 1}
-                    className="sv-btn-ghost sv-blog-pill"
-                  >
-                    <BackIcon size={15} />
-                    previous
-                  </button>
-                  <span className="sv-mono sv-blog-page-of">
-                    page {page} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => loadPosts(Math.min(totalPages, page + 1), search)}
-                    disabled={page === totalPages}
-                    className="sv-btn-ghost sv-blog-pill"
-                  >
-                    next
-                    <ArrowIcon size={15} />
-                  </button>
-                </nav>
+                <>
+                  {/* SEO-GSC (9 Dec 2026): real links, so search engines reach every page and every post (Google only
+                      ever saw the 12 posts on page 1: the old buttons needed a click). A click still loads in place. */}
+                  <nav className="sv-blog-pages" aria-label="pages">
+                    {page > 1 ? (
+                      <a href={blogPageHref(page - 1, search)} onClick={go(page - 1)} rel="prev" className="sv-btn-ghost sv-blog-pill">
+                        <BackIcon size={15} />
+                        previous
+                      </a>
+                    ) : (
+                      <button type="button" disabled className="sv-btn-ghost sv-blog-pill">
+                        <BackIcon size={15} />
+                        previous
+                      </button>
+                    )}
+                    <span className="sv-mono sv-blog-page-of">
+                      page {page} of {totalPages}
+                    </span>
+                    {page < totalPages ? (
+                      <a href={blogPageHref(page + 1, search)} onClick={go(page + 1)} rel="next" className="sv-btn-ghost sv-blog-pill">
+                        next
+                        <ArrowIcon size={15} />
+                      </a>
+                    ) : (
+                      <button type="button" disabled className="sv-btn-ghost sv-blog-pill">
+                        next
+                        <ArrowIcon size={15} />
+                      </button>
+                    )}
+                  </nav>
+                  <nav className="sv-blog-pagelist" aria-label="all pages">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) =>
+                      n === page ? (
+                        <span key={n} className="sv-mono sv-blog-pagelist-on" aria-current="page">{n}</span>
+                      ) : (
+                        <a key={n} href={blogPageHref(n, search)} onClick={go(n)} className="sv-mono">{n}</a>
+                      ),
+                    )}
+                  </nav>
+                </>
               )}
             </>
           )}
