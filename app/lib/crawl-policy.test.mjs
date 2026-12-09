@@ -71,8 +71,13 @@ for (const bot of ["Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-Searc
   for (const p of SEARCH_SHUT) assert.equal(allowed(txt, bot, p), false, `${bot} ${p}`);
 }
 // AI training crawlers and SEO scrapers: nothing, not even the reports.
-for (const bot of ["GPTBot", "CCBot", "Bytespider", "PetalBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "ClaudeBot", "Google-Extended", "meta-externalagent", "Amazonbot", "DataForSeoBot"])
+for (const bot of ["CCBot", "Bytespider", "PetalBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "meta-externalagent", "Amazonbot", "DataForSeoBot", "Applebot-Extended"])
   for (const p of ["/", "/blog/how-to-email-a-hiring-manager", "/reports/ghost-jobs-2026", "/about", "/assets/root-B1x2.js"]) assert.equal(allowed(txt, bot, p), false, `${bot} ${p}`);
+// AI READ (9 Dec 2026): OpenAI's, Gemini's and Claude's model crawlers read the blog, the reports and llms.txt, nothing else.
+for (const bot of ["GPTBot", "Google-Extended", "ClaudeBot", "anthropic-ai", "Claude-Web"]) {
+  for (const p of ["/blog", "/blog/how-to-email-a-hiring-manager", "/reports", "/reports/ghost-jobs-2026", "/llms.txt"]) assert.equal(allowed(txt, bot, p), true, `${bot} ${p}`);
+  for (const p of ["/", "/?utm_source=x", "/about", "/terms", "/tools/emailer", "/assets/root-B1x2.js", "/api/blog-og/x", "/sitemap.xml", "/go/li-dm"]) assert.equal(allowed(txt, bot, p), false, `${bot} ${p}`);
+}
 // Link previews: any page a person shares, a /go short link too.
 for (const bot of ["facebookexternalhit", "LinkedInBot", "Twitterbot", "WhatsApp", "Slackbot", "TelegramBot"])
   for (const p of ["/", "/go/li-dm", "/about", "/reports/ghost-jobs-2026", "/og-home.png", "/tools/emailer/s/abc123"]) assert.equal(allowed(txt, bot, p), true, `${bot} ${p}`);

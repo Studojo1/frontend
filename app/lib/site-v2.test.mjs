@@ -155,8 +155,11 @@ function cutFn(src, name) {
 }
 const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const PINNED = {
-  "routes/blog._index.tsx": "c56374e058eb2f3f",
-  "routes/blog.$slug.tsx": "2a9c438fdd84f1ea",
+  // SEO-GSC (9 Dec 2026): meta only, a ?search= results page says noindex, follow; nothing else changed
+  "routes/blog._index.tsx": "a3fff5300c448ca0",
+  // SEO-GSC (9 Dec 2026): meta only, posts published from 9 Dec 07:30 IST show the SEO title without "| Studojo Blog" and
+  // allow large image previews (the title trial); older posts keep their exact title and robots tag; nothing else changed
+  "routes/blog.$slug.tsx": "2451905efa7aa703",
   // re-pinned 28 Oct for the 14 batch-2 reports (REPORTS entries only); RELAUNCH 2 Nov: its two CTAs go to the
   // product host (productHref, app/lib/product-origin.ts) and nothing else changed. SEO day 7 (4 Nov): one REPORTS
   // entry for india-entry-level-jobs-internships-october-2026, nothing else changed. CTA-NEW (4 Nov): the classic

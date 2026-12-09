@@ -82,6 +82,16 @@ function absoluteImageUrl(url: string | undefined): string | undefined {
   return `${BASE_URL}${normalized}`;
 }
 
+// TITLE TRIAL (9 Dec 2026, the owner: "don't affect the old articles that are working, but let's experiment"): posts
+// published from 07:30 IST on 9 Dec 2026 show their SEO title alone (no "| Studojo Blog": Google already shows the site
+// name, and the suffix pushed titles past what mobile shows) and allow large image previews. Every older post keeps its
+// exact title and robots tag. Compare click rates in Search Console before widening it.
+const TITLE_TRIAL_FROM = Date.parse("2026-12-09T02:00:00Z");
+function isTitleTrialPost(publishedAt: string | null | undefined): boolean {
+  const t = publishedAt ? Date.parse(publishedAt) : NaN;
+  return Number.isFinite(t) && t >= TITLE_TRIAL_FROM;
+}
+
 export function meta({ data }: Route.MetaArgs) {
   if (!data?.post) {
     return [{ title: "Post Not Found | Studojo" }];
@@ -93,12 +103,13 @@ export function meta({ data }: Route.MetaArgs) {
   const canonicalUrl = `${BASE_URL}/blog/${post.slug}`;
   const ogImage = absoluteImageUrl(post.seo_og_image) || `${BASE_URL}/api/blog-og/${post.slug}`;
   const keywords = post.seo_keywords?.join(", ") || post.tags?.join(", ");
+  const fresh = isTitleTrialPost(post.published_at);
 
   return [
-    { title: `${title} | Studojo Blog` },
+    { title: fresh ? title : `${title} | Studojo Blog` },
     { name: "description", content: description },
     ...(keywords ? [{ name: "keywords", content: keywords }] : []),
-    { name: "robots", content: "index, follow" },
+    { name: "robots", content: fresh ? "index, follow, max-image-preview:large" : "index, follow" },
     { name: "author", content: post.author_name },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
 

@@ -24,12 +24,14 @@ interface BlogPost {
   categories?: string[];
 }
 
-export function meta({}: Route.MetaArgs) {
+export function meta({ location }: Route.MetaArgs) {
   const ogImage = `${BASE_URL}/api/blog-og/studojo-blog?v=3`;
+  // SEO-GSC (9 Dec 2026): a search results page (?search=...) is not a page for search engines; its links still count.
+  const searching = Boolean(new URLSearchParams(location?.search || "").get("search"));
   return [
     { title: "Studojo Blog | Internship Tips, Resume Advice & Career Guides" },
     { name: "description", content: "Practical advice for students: internship hunting, resume tips, career strategy, and more. Updated weekly by the Studojo team." },
-    { name: "robots", content: "index, follow" },
+    { name: "robots", content: searching ? "noindex, follow" : "index, follow" },
     { name: "keywords", content: "internship tips, resume advice, career guide for students, how to get an internship, student career blog" },
     { tagName: "link", rel: "canonical", href: `${BASE_URL}/blog` },
     { property: "og:type", content: "website" },

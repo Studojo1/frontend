@@ -30,13 +30,19 @@ export function markNoindex(request: Request, headers: Headers): void {
 // (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot) are not here: they read what Google reads, so the
 // reports' FAQ work can still be cited.
 const BLOCKED_BOTS = [
-  "GPTBot", "CCBot", "Google-Extended", "Applebot-Extended", "ClaudeBot", "anthropic-ai", "Claude-Web", "Bytespider",
+  "CCBot", "Applebot-Extended", "Bytespider",
   "meta-externalagent", "FacebookBot", "Amazonbot", "cohere-ai", "cohere-training-data-crawler", "Diffbot", "AI2Bot",
   "Ai2Bot-Dolma", "PanguBot", "Timpibot", "ImagesiftBot", "Omgilibot", "Omgili", "Webzio-Extended", "img2dataset",
   "Scrapy", "magpie-crawler", "VelenPublicWebCrawler", "Kangaroo Bot", "PetalBot",
   "AhrefsBot", "AhrefsSiteAudit", "SemrushBot", "SiteAuditBot", "SplitSignalBot", "MJ12bot", "DotBot", "rogerbot",
   "BLEXBot", "DataForSeoBot", "Barkrowler", "serpstatbot", "SeekportBot", "MegaIndex", "ZoominfoBot",
 ];
+
+// AI READ (9 Dec 2026, the owner: "let Google, Gemini and GPT and Claude read the blog and reports"): OpenAI's, Google's
+// Gemini and Anthropic's model crawlers may read the blog, the reports and llms.txt, nothing else. Google-Extended is a
+// control token, not a crawler: it decides whether what Googlebot reads may be used by Gemini; Search is unaffected.
+const AI_READ_BOTS = ["GPTBot", "Google-Extended", "ClaudeBot", "anthropic-ai", "Claude-Web"];
+const AI_READ_ALLOWED = [...INDEXABLE_SECTIONS, "/llms.txt"];
 
 // Link previews: one fetch of a page someone shared (a /go short link, the homepage, a report), never an index.
 const PREVIEW_BOTS = ["facebookexternalhit", "Facebot", "LinkedInBot", "Twitterbot", "WhatsApp", "Slackbot", "TelegramBot", "Discordbot"];
@@ -52,10 +58,15 @@ const ALLOWED = [
 /** studojo.com's robots.txt. */
 export function robotsTxt(baseUrl: string): string {
   const agents = (names: string[]) => names.map((n) => `User-agent: ${n}`).join("\n");
-  return `# Search engines may read the homepage, the blog, the reports, the legal pages and the free email writer. Link previews may read any page.
+  return `# Search engines may read the homepage, the blog, the reports, the legal pages and the free email writer. AI models may read the blog and the reports. Link previews may read any page.
 
 # AI training crawlers and SEO scrapers
 ${agents(BLOCKED_BOTS)}
+Disallow: /
+
+# AI models (OpenAI, Gemini, Claude): the blog and the reports only
+${agents(AI_READ_BOTS)}
+${AI_READ_ALLOWED.map((p) => `Allow: ${p}`).join("\n")}
 Disallow: /
 
 # Link previews
