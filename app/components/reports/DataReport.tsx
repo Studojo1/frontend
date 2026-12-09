@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Header, Footer } from "~/components";
+import { DATASET_LICENSE, temporalCoverage } from "~/lib/dataset-coverage";
 
 // SEO-BULK (11 Nov 2026): one layout for the data reports built from the Studojo Jobs Index (October 2026). Each
 // route file (routes/reports.<slug>.tsx) holds its own content object and its own Stu card; this file draws the page
@@ -192,7 +193,8 @@ export function DataReport({ r, children }: { r: DataReportContent; children: Re
         "url": url,
         "isAccessibleForFree": true,
         "creator": { "@type": "Organization", "name": "Studojo", "url": BASE_URL },
-        "temporalCoverage": "2026-10-01/2026-10-31",
+        "license": DATASET_LICENSE,
+        "temporalCoverage": temporalCoverage(r.dataset.description) ?? undefined,
         "spatialCoverage": { "@type": "Place", "name": "India" },
         "variableMeasured": r.dataset.variables,
         "dateModified": `${r.published}T00:00:00Z`,

@@ -28,12 +28,16 @@ export function meta({ location }: Route.MetaArgs) {
   const ogImage = `${BASE_URL}/api/blog-og/studojo-blog?v=3`;
   // SEO-GSC (9 Dec 2026): a search results page (?search=...) is not a page for search engines; its links still count.
   const searching = Boolean(new URLSearchParams(location?.search || "").get("search"));
+  // SEO-GSC (9 Dec 2026): page 2 onwards is its own page (its own posts), so it names itself as canonical; pointing
+  // every page at /blog told Google they were copies of page 1, and the posts on them went unfound.
+  const pageN = Math.max(1, parseInt(new URLSearchParams(location?.search || "").get("page") || "1", 10) || 1);
+  const canonical = pageN > 1 && !searching ? `${BASE_URL}/blog?page=${pageN}` : `${BASE_URL}/blog`;
   return [
-    { title: "Studojo Blog | Internship Tips, Resume Advice & Career Guides" },
+    { title: pageN > 1 ? `Studojo Blog, page ${pageN} | Internship Tips, Resume Advice & Career Guides` : "Studojo Blog | Internship Tips, Resume Advice & Career Guides" },
     { name: "description", content: "Practical advice for students: internship hunting, resume tips, career strategy, and more. Updated weekly by the Studojo team." },
     { name: "robots", content: searching ? "noindex, follow" : "index, follow" },
     { name: "keywords", content: "internship tips, resume advice, career guide for students, how to get an internship, student career blog" },
-    { tagName: "link", rel: "canonical", href: `${BASE_URL}/blog` },
+    { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:type", content: "website" },
     { property: "og:title", content: "Studojo Blog | Internship Tips & Career Guides" },
     { property: "og:description", content: "Practical advice for students: internship hunting, resume tips, career strategy, and more." },

@@ -73,6 +73,14 @@ for (const bot of ["Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "OAI-Searc
 // AI training crawlers and SEO scrapers: nothing, not even the reports.
 for (const bot of ["CCBot", "Bytespider", "PetalBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "meta-externalagent", "Amazonbot", "DataForSeoBot", "Applebot-Extended"])
   for (const p of ["/", "/blog/how-to-email-a-hiring-manager", "/reports/ghost-jobs-2026", "/about", "/assets/root-B1x2.js"]) assert.equal(allowed(txt, bot, p), false, `${bot} ${p}`);
+// RETIRED, CRAWLABLE (9 Dec 2026): search engines may read the old product paths (they 301 to the homepage) so they
+// drop them from the index; the AI groups and the training crawlers never get them, and none of them is indexable.
+const RETIRED_SEEN = ["/internships", "/internships/ai-animation-builder-intern-1", "/resume-maker", "/outreach", "/outreach/campaigns/x",
+  "/campus-ambassador", "/dojos/internships", "/cc", "/api/resume-maker", "/settings/email"];
+for (const bot of ["Googlebot", "Bingbot"]) for (const p of RETIRED_SEEN) assert.equal(allowed(txt, bot, p), true, `${bot} ${p}`);
+for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "AhrefsBot"]) for (const p of RETIRED_SEEN) assert.equal(allowed(txt, bot, p), false, `${bot} ${p}`);
+for (const p of RETIRED_SEEN) assert.equal(indexablePath(p), false, `retired ${p} stays noindex`);
+assert.equal(allowed(txt, "Googlebot", "/settings"), false, "an exact retired path opens only itself");
 // AI READ (9 Dec 2026): OpenAI's, Gemini's and Claude's model crawlers read the blog, the reports and llms.txt, nothing else.
 for (const bot of ["GPTBot", "Google-Extended", "ClaudeBot", "anthropic-ai", "Claude-Web"]) {
   for (const p of ["/blog", "/blog/how-to-email-a-hiring-manager", "/reports", "/reports/ghost-jobs-2026", "/llms.txt"]) assert.equal(allowed(txt, bot, p), true, `${bot} ${p}`);

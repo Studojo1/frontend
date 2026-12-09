@@ -1,3 +1,4 @@
+import { RETIRED_EXACT, RETIRED_PREFIXES } from "./retired-routes";
 import { stagingHost } from "./staging-host";
 
 // CRAWL POLICY (4 Nov 2026, the owner: "ban crawlers from the website except reports and blogs"). On studojo.com only
@@ -55,6 +56,14 @@ const ALLOWED = [
   "/*.css$", "/*.js$", "/*.png$", "/*.jpg$", "/*.jpeg$", "/*.webp$", "/*.svg$", "/*.ico$", "/*.woff2$",
 ];
 
+// RETIRED, CRAWLABLE (9 Dec 2026): Google still held old product pages it had read before 4 Nov (the old
+// /internships job posts, with their job-posting markup, and /resume-maker, /outreach, /campus-ambassador...). Since then
+// they answer 301 to the homepage (retired-routes.ts), but this robots.txt kept search engines from reading them again,
+// so Search Console listed them as "Indexed, though blocked by robots.txt" and kept the expired job posts. Search engines
+// may now fetch the retired paths, see the 301 and drop them. Nothing new becomes indexable (every page outside
+// indexablePath still says noindex) and the AI groups above do not get them.
+const RETIRED_CRAWLABLE = [...RETIRED_PREFIXES.map((p) => `/${p}`), ...RETIRED_EXACT.map((p) => `/${p}$`)];
+
 /** studojo.com's robots.txt. */
 export function robotsTxt(baseUrl: string): string {
   const agents = (names: string[]) => names.map((n) => `User-agent: ${n}`).join("\n");
@@ -75,6 +84,8 @@ Allow: /
 
 User-agent: *
 ${ALLOWED.map((p) => `Allow: ${p}`).join("\n")}
+# Old pages that now redirect to the homepage: readable so search engines see the redirect and drop them
+${RETIRED_CRAWLABLE.map((p) => `Allow: ${p}`).join("\n")}
 Disallow: /
 
 Sitemap: ${baseUrl}/sitemap.xml
