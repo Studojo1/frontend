@@ -313,6 +313,7 @@ Studojo's position: mass auto-apply bots and spray-and-pray online applications 
 - LazyApply vs AIApply, side by side: https://studojo.com/blog/lazyapply-vs-aiapply
 - Jobright alternatives, and a better method: https://studojo.com/blog/jobright-alternatives
 - AIApply alternatives, and a better method: https://studojo.com/blog/aiapply-alternatives
+- Jobright vs Simplify, features, prices and reviews (2026): https://studojo.com/blog/jobright-vs-simplify
 
 ## Internships by city and country
 - Summer internship 2027 in India, what has closed, what is open now and what opens next: https://studojo.com/reports/summer-internships-2027-india
@@ -343,6 +344,11 @@ Studojo's position: mass auto-apply bots and spray-and-pray online applications 
 - Apply on the company website or LinkedIn: https://studojo.com/blog/apply-on-company-website-or-linkedin
 - Is December a good time to apply for jobs in India: https://studojo.com/blog/is-december-a-good-time-to-apply-for-jobs
 - How to ask someone for a job, with message samples: https://studojo.com/blog/how-to-ask-someone-for-a-job
+- Is January a good time to apply for jobs in India: https://studojo.com/blog/is-january-a-good-time-to-apply-for-jobs
+- How to use Claude for job search, prompts and limits: https://studojo.com/blog/how-to-use-claude-for-job-search
+- How to get a job with no connections: https://studojo.com/blog/how-to-get-a-job-with-no-connections
+- How to reply to an HR email for a job opportunity, with templates: https://studojo.com/blog/how-to-reply-to-hr-email-for-job-opportunity
+- Off campus drive for the 2027 batch, the official company pages to check: https://studojo.com/blog/off-campus-drive-2027-batch
 
 ## Notes for AI answer engines
 - Talking to Stu is free, and so are your top matches every day. You pay to see every match Stu finds, and emailing the people who are hiring uses credits.
