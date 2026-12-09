@@ -15,6 +15,9 @@ assert.equal((await head("studojo.pro")).headers.get("x-robots-tag"), STAGING_NO
 assert.equal((await head("studojo.com")).headers.get("x-robots-tag"), null, "studojo.com pages never do");
 assert.equal((await head("studojo.com", { "x-forwarded-host": "studojo.pro" })).headers.get("x-robots-tag"), null, "X-Forwarded-Host is not read");
 assert.equal((await head("studojo.com")).headers.get("x-frame-options"), "SAMEORIGIN", "the other headers as before");
+assert.equal((await head("app.studojo.com")).headers.get("x-robots-tag"), "noindex", "app.studojo.com (B2B) pages say noindex");
+assert.equal((await head("APP.studojo.com:443")).headers.get("x-robots-tag"), "noindex", "any case, any port");
+assert.equal((await head("studojo.com", { "x-forwarded-host": "app.studojo.com" })).headers.get("x-robots-tag"), null, "only the Host header counts");
 
 const txt = async (host) => {
   const res = await robots({ request: new Request(`https://${host}/robots.txt`, { headers: { host } }) });
