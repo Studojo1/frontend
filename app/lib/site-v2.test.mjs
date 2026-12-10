@@ -176,7 +176,8 @@ const PINNED = {
   // SEO-NOV3 (20 Nov): 25 more REPORTS entries (17 role-in-city, 8 internships by role) for the November 2026 Jobs Index (their routes and sitemap entries too), nothing else changed
   // SEO day 31 (26 Nov): one REPORTS entry for summer-internships-2027-india (its route and sitemap entry too), nothing else changed
   // SEO-W2 (9 Dec): 20 REPORTS entries for new-keyword reports on the December 2026 data (their routes, sitemap and llms.txt entries too), nothing else changed
-  "routes/reports.tsx": "e530d17c2a398af8", // re-pinned 9 Dec for SEO-W2 (20 report entries only); before that 5 Dec for SEO-DEC
+  // SEO-W3 (10 Dec): 30 REPORTS entries (internships by city, state and field; research and sector reports) with their routes, sitemap and llms.txt entries, nothing else changed
+  "routes/reports.tsx": "42e5721ccac4fd36", // re-pinned 10 Dec for SEO-W3 (30 report entries only); before that 9 Dec for SEO-W2, 5 Dec for SEO-DEC
   // 11 Nov: re-pinned to the actual hash; terms.tsx was changed on relaunch/site by c9c1fc95 ("Terms: section 5 says
   // how Stu's sending differs") without updating this pin, which left the Tests check red for every PR. Content unchanged.
   "routes/terms.tsx": "7d0e2c9f1c7f16ae",
