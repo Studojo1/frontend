@@ -11,6 +11,8 @@ import {
   promptOrder,
   STORY_PROMPTS,
   STORIES_WANTED,
+  talkCount,
+  COMING_UP_MAX,
   toMs,
   istDate,
   weekOf,
@@ -350,3 +352,60 @@ console.log("fellow-view: this week's basis ok");
   assert.ok(earlier.every((p) => "url" in p), "every posted post says whether it has its link");
 }
 console.log("fellow-view: links later ok");
+
+// ---------------------------------------------------------------- joining counts talks (the founder, 12 Dec 2026)
+// Main stories only, and the parts of one long talk once: the parts its read-back lists, or, before a read-back,
+// consecutive stories with the same question saved within 15 minutes of each other.
+{
+  const A = "Something that happened this week that taught you something", B = "A person who opened a door for you";
+  const st = (id, prompt, time, extra = {}) => ({ id, prompt, text: `Made-up story ${id}`, spoken: true, created_at: `2026-10-30 ${time}:00+05:30`, ...extra });
+  assert.equal(talkCount([]), 0);
+  assert.equal(talkCount([st(1, A, "10:00")]), 1, "one story, one talk");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:09")]), 1, "two parts of one talk, no read-back yet: once");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:09"), st(3, A, "10:20")]), 1, "three parts, each within 15 minutes of the last");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:16")]), 2, "the same question more than 15 minutes later: two talks");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, B, "10:05")]), 2, "a different question: two talks");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:40", { coach: { heard: ["x"], next: [], parts: [1, 2] } })]), 1, "the read-back lists both parts: once, however far apart");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { heard: ["x"], next: [], parts: [1] } }), st(2, A, "10:05")]), 2, "a talk read back on its own, then a new one: two");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { pending: true, at: "2026-10-30T04:31:00Z" } }), st(2, A, "10:05")]), 1, "a read-back still pending lists no parts: by time");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { heard: ["x"], next: ["Who?"], parts: [1] } }), st(2, "Who?", "10:05", { reply_to: 1 }), st(3, "Who?", "10:07", { reply_to: 1 })]), 1, "follow-up answers don't count");
+  assert.equal(talkCount([st(2, A, "10:09"), st(1, A, "10:00"), st(3, B, "11:00")]), 2, "in any order (the view gets them newest first)");
+  // The view sends it, and the page shows it everywhere it counts stories, joining included.
+  const tv = buildFellowView({ ...input, stories: [st(1, A, "10:00"), st(2, A, "10:05"), st(3, B, "11:00"), st(4, "Why?", "11:30", { reply_to: 3 })] }, NOW);
+  assert.equal(tv.me.stories.length, 4, "every story is still listed");
+  assert.equal(tv.me.talks, 2, "but two talks count toward joining");
+  assert.match(pageJs, /const talks = \(\) => \(typeof V\.me\.talks === "number" \? V\.me\.talks : V\.me\.stories\.length\);/);
+  assert.match(pageJs, /const asking = \(\) => talks\(\) < V\.me\.storiesWanted;/);
+  assert.match(pageJs, /Finish joining · \$\{nf\(talks\(\)\)\} of/);
+  assert.match(pageJs, /const wanted = V\.me\.storiesWanted, now = talks\(\);/);
+  assert.ok(!/stories\.length (?:<|>=) /.test(pageJs) && !/nf\(M\.stories\.length\)/.test(pageJs), "no count of saved stories stands in for talks");
+}
+console.log("fellow-view: talks ok");
+
+// ---------------------------------------------------------------- Coming up (the founder, 12 Dec 2026)
+// The next ready posts after this week, read-only on Post: day, date, title and kind, never the text.
+{
+  const later = [
+    post(40, "2026-11-12", "ready", { kind: "studojo", body: SECRET }),
+    post(41, "2026-11-05", "ready", { planned_due: "2026-10-22" }), // a missed post moved up the calendar
+    post(42, "2026-11-05", "posted"), // already up (posted early by the team): not coming up
+    post(43, "2026-11-06", "blocked"),
+    post(44, "2026-11-07", "draft", { title: SECRET }),
+    ...Array.from({ length: 12 }, (_, i) => post(50 + i, `2026-12-${String(i + 1).padStart(2, "0")}`, "ready")),
+  ];
+  const cv = buildFellowView({ ...input, posts: [...posts, ...later] }, NOW);
+  assert.equal(cv.me.comingUp.length, COMING_UP_MAX, "at most ten");
+  assert.deepEqual(cv.me.comingUp.slice(0, 3).map((p) => [p.id, p.day, p.date, p.kind]), [["41", "Thu", "2026-11-05", "personal"], ["40", "Thu", "2026-11-12", "studojo"], ["50", "Tue", "2026-12-01", "personal"]], "by date, after this week only");
+  assert.ok(!cv.me.comingUp.some((p) => ["7", "42", "43", "44"].includes(p.id)), "not this week's, posted, held or draft posts");
+  assert.deepEqual(Object.keys(cv.me.comingUp[0]).sort(), ["date", "day", "id", "kind", "title"], "no text, photos or links");
+  assert.ok(!JSON.stringify(cv.me.comingUp).includes(SECRET));
+  assert.deepEqual(v.me.comingUp, [], "nothing after this week: an empty list");
+  // The page lists them on Post, read-only: no buttons or links on those rows.
+  const card = /function comingUpCard\(\) \{[\s\S]*?\n  \}\n/.exec(pageJs)?.[0] ?? "";
+  assert.ok(card.includes("Coming up") && card.includes("Missed posts move to the next free day, so nothing is lost."));
+  assert.ok(!/data-(?:act|pick)|<a |<button/.test(card), "read-only: nothing to tap");
+  assert.ok(pageJs.includes("They'll show up here as soon as they're ready.\"}</p></div>${later}</div>`"), "shown when there's no post this week");
+  assert.ok(pageJs.includes("We'll let you know when it's back.</p></div>\n      </div>${later}</div>`"), "under a held post");
+  assert.ok(pageJs.includes('${later ? `<div class="stack">${later}</div>` : ""}'), "under this week's post");
+}
+console.log("fellow-view: coming up ok");

@@ -158,7 +158,10 @@
   const hasPhoto = (p) => !!(p && p.photos && p.photos.length);
   const copiedHere = new Set(); // copied on this visit (the server keeps copiedAt for this week's posts)
   const isCopied = (p) => !!p.copiedAt || copiedHere.has(p.id);
-  const asking = () => V.me.stories.length < V.me.storiesWanted;
+  // Talks shared (the founder, 12 Dec 2026): what counts toward joining, and the one count of stories the page shows.
+  // A long talk saved in parts counts once and a follow-up answer not at all (fellow-view talkCount). Older server: stories.
+  const talks = () => (typeof V.me.talks === "number" ? V.me.talks : V.me.stories.length);
+  const asking = () => talks() < V.me.storiesWanted;
   const noPosts = () => (V.me.paused ? "No posts while your fellowship is paused." : "No posts for you this week yet.");
 
   // No partnership line on posts (the founder, 5 Nov 2026: a Studojo post reads as the fellow's own). An older post
@@ -281,7 +284,7 @@
     // Posts are written only from what a fellow shares, so until they've shared a few stories this leads the page.
     if (asking()) {
       cards.push(`<a class="card next" href="${HREF.talk}">
-        <p class="card-label">Finish joining · ${nf(M.stories.length)} of ${nf(M.storiesWanted)} shared</p>
+        <p class="card-label">Finish joining · ${nf(talks())} of ${nf(M.storiesWanted)} shared</p>
         <h2>Tell us about yourself</h2>
         <p class="body">Share ${nf(M.storiesWanted)} stories about your own life to officially join the fellowship. Your posts are written from them.</p>
         <div class="actions"><span class="btn btn-primary btn-wide">${ic("talk")}Start talking</span></div>
@@ -330,7 +333,7 @@
     }
     const a = M.analytics;
     cards.push(`<div class="tiles">
-      <a class="card tile" href="${HREF.talk}"><span class="ic-bubble">${ic("talk")}</span><span><span class="big">Talk</span><span class="small">${M.stories.length ? plural(M.stories.length, "story", "stories") + " shared" : "Share your first story"}</span></span></a>
+      <a class="card tile" href="${HREF.talk}"><span class="ic-bubble">${ic("talk")}</span><span><span class="big">Talk</span><span class="small">${talks() ? plural(talks(), "story", "stories") + " shared" : "Share your first story"}</span></span></a>
       <a class="card tile" href="${HREF.numbers}"><span class="ic-bubble">${ic("numbers")}</span><span><span class="big">${a && a.impressions != null ? nf(a.impressions) : "Numbers"}</span><span class="small">${a && a.impressions != null ? "impressions last week" : "Upload on Sunday"}</span></span></a>
     </div>`);
     main.innerHTML = `
@@ -365,12 +368,21 @@
     return `<button class="daychip ${cls}" type="button" data-pick="${esc(p.id)}" aria-pressed="${p.id === UP.cur}" aria-label="${esc(dlong(p.date))}${state}: ${esc(p.title)}">${esc(dshort(p.date))}<b>${dnum(p.date)}</b><span class="dot"></span></button>`;
   }
 
+  // Coming up (the founder, 12 Dec 2026): the next posts after this week, by day. Read-only: each is posted in its own
+  // week. Fellows thought a missed post had vanished once it moved past this week.
+  function comingUpCard() {
+    const list = V.me.comingUp || [];
+    if (!list.length) return "";
+    return `<div class="card list pad0"><p class="list-title">Coming up</p><p class="item-sub list-sub">Missed posts move to the next free day, so nothing is lost.</p>${list.map((x) =>
+      `<div class="item"><span class="ic-bubble ${x.kind === "studojo" ? "blue" : ""}">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(x.title)}</span><span class="item-sub">${esc(`${dshort(x.date)} ${dmed(x.date)}`)}</span></span></div>`).join("")}</div>`;
+  }
+
   function drawPost() {
-    const M = V.me, today = TODAY();
+    const M = V.me, today = TODAY(), later = comingUpCard();
     const p = currentPost(), next = nextPost(), week = weekPosts();
     const head = `<p class="eyebrow">${p && p.late ? "From an earlier week" : `Week ${nf(M.weekNo)} · ${nf(postedCount())} of ${nf(dueCount())} posted`}</p><h1>Post</h1>`;
     if (!p) {
-      main.innerHTML = `${head}<div class="stack"><div class="card"><h2>${esc(noPosts())}</h2><p class="body">${M.paused ? "Message the Studojo team on WhatsApp to pick it back up." : "They'll show up here as soon as they're ready."}</p></div></div>`;
+      main.innerHTML = `${head}<div class="stack"><div class="card"><h2>${esc(noPosts())}</h2><p class="body">${M.paused ? "Message the Studojo team on WhatsApp to pick it back up." : "They'll show up here as soon as they're ready."}</p></div>${later}</div>`;
       return;
     }
     const chips = week.map((x) => chip(x, next && x.id === next.id)).join("");
@@ -379,7 +391,7 @@
       main.innerHTML = `${head}${bar}<div class="stack"><div class="card hold-card">
         <p class="card-label">${esc(dlong(p.date))}</p><h2>${esc(p.title)}</h2>
         <div class="notice">${ic("alert")}<p><b>On hold: the team is updating this post.</b> Please don't post it yet. We'll let you know when it's back.</p></div>
-      </div></div>`;
+      </div>${later}</div>`;
       return;
     }
     const posted = p.status === "posted", photo = hasPhoto(p), copied = isCopied(p), locked = !posted && !!p.yourVersion;
@@ -475,7 +487,8 @@
     main.innerHTML = `${head}${bar}
       <div class="stack">${preview}${stock}${extra}</div>
       ${locked || waits ? "" : steps}${actions}
-      ${notes.map((t) => `<p class="note">${esc(t)}</p>`).join("")}`;
+      ${notes.map((t) => `<p class="note">${esc(t)}</p>`).join("")}
+      ${later ? `<div class="stack">${later}</div>` : ""}`;
     fitMore();
     const bar0 = $(".daybar"), on = bar0 && bar0.querySelector('[aria-pressed="true"]');
     if (on) bar0.scrollLeft = Math.max(0, on.offsetLeft - bar0.offsetLeft - (bar0.clientWidth - on.offsetWidth) / 2);
@@ -789,7 +802,7 @@
     const speak = canSpeak();
     const showBox = !speak || T.typed || T.listening || !!text.trim() || T.parts.saved > 0 || T.parts.waiting.length > 0;
     const ms = T.talkAt ? Date.now() - T.talkAt : 0;
-    const n = M.stories.length;
+    const n = talks();
     const micLabel = T.listening ? `<span class="timer" id="timer">${clock(ms)}</span><span class="hint" id="talk-hint" role="status">${talkHint(ms)}</span>`
       : text.trim() ? "Tap to keep talking" : "Tap and talk for 5 to 10 minutes";
     const mic = speak && !T.typed ? `<button class="mic ${T.listening ? "on" : ""}" type="button" data-act="mic" aria-pressed="${T.listening}" aria-label="${T.listening ? "Stop" : "Start talking"}">${ic("talk")}</button>
@@ -941,7 +954,7 @@
     const d = $("#sheet"), top = d.scrollTop;
     const html = `
       <h2 id="sheet-t">What you've told us</h2>
-      <div class="told-top"><p>${list.length ? plural(list.length, "story", "stories") + talk + ". Your posts are written from these." : "Nothing yet. What you share in Talk shows here."}</p>
+      <div class="told-top"><p>${list.length ? plural(talks(), "story", "stories") + talk + ". Your posts are written from these." : "Nothing yet. What you share in Talk shows here."}</p>
         <button class="btn btn-soft btn-sm" type="button" data-act="told-share">${ic("talk")}Share another</button></div>
       <div class="told-list">${list.map(item).join("")}</div>
       ${list.length >= 50 ? `<p>These are your latest 50.</p>` : ""}`;
@@ -1101,7 +1114,7 @@
         <div class="card list pad0">
           <button class="item" type="button" data-act="conn-edit"><span class="ic-bubble">${ic("people")}</span><span class="item-main"><span class="item-title">Connections</span><span class="item-sub">${grew != null ? (grew >= 0 ? `+${nf(grew)} since you joined` : `${nf(-grew)} fewer than when you joined`) : c.now != null ? "Tap to update your count" : "Add your count"}</span></span><span class="item-end">${c.now != null ? nf(c.now) : ""}</span></button>
           <a class="item" href="${HREF.learn}"><span class="ic-bubble blue">${ic("book")}</span><span class="item-main"><span class="item-title">How LinkedIn works</span><span class="item-sub">A 3 minute read</span></span>${ic("chev", "chev")}</a>
-          <a class="item" href="${HREF.talk}"><span class="ic-bubble blue">${ic("talk")}</span><span class="item-main"><span class="item-title">Your stories</span><span class="item-sub">${M.stories.length ? plural(M.stories.length, "story", "stories") + " shared" : "Share your first one"}</span></span>${ic("chev", "chev")}</a>
+          <a class="item" href="${HREF.talk}"><span class="ic-bubble blue">${ic("talk")}</span><span class="item-main"><span class="item-title">Your stories</span><span class="item-sub">${talks() ? plural(talks(), "story", "stories") + " shared" : "Share your first one"}</span></span>${ic("chev", "chev")}</a>
         </div>
       </div>`;
   }
@@ -1415,7 +1428,8 @@
       const prompt = talk.prompt || (talk.prompt = T.reply ? T.reply.question : currentPrompt());
       const earlier = talk.saved + talk.waiting.length + talk.pending.size;
       if (text.length < 10 && !earlier) { T.err = text ? "Write a few more words first." : "Say or write a few words first."; drawTalk(true); focusEl("#said"); return; }
-      const before = V.me.stories.length;
+      // Talks before this one (parts it already saved are counted in the view as this talk), for "you're officially in".
+      const before = talks() - (talk.saved > 0 && !T.reply ? 1 : 0);
       b.disabled = true; T.saving = true;
       let rest = text.length >= 10 ? text : "";
       try {
@@ -1439,7 +1453,7 @@
         drawTalk(true); focusEl("#said"); return;
       }
       const parts = talk.saved;
-      const wanted = V.me.storiesWanted, now = V.me.stories.length;
+      const wanted = V.me.storiesWanted, now = talks();
       const joinedNow = now >= wanted && before < wanted;
       Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: newParts(), reply: null, talkAt: null, leaveArmed: false, saving: false });
       drawTalk(false);
