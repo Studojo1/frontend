@@ -248,6 +248,15 @@ export function cleanPostUrl(raw: unknown): string | null {
   return `https://www.linkedin.com/${path}`;
 }
 
+/**
+ * One post's own link, with its LinkedIn id, tested on the link as cleanPostUrl leaves it (with %3A read as ":"):
+ * .../posts/<name>_<words>-activity-<id>-xxxx (or -share-, -ugcPost-), or .../feed/update/urn:li:activity:<id> (or
+ * share, ugcPost). A profile's posts page (linkedin.com/posts/<name>) has no id (Dec 2026). The same as the server's
+ * POST_LINK (fellow-page.server.ts postLinkOf) and the page's POST_LINK (public/fellowship/fellow.js): keep all three
+ * identical.
+ */
+export const LINKEDIN_POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
+
 /** A whole number from what a student typed ("1,240", " 85 "), or null. */
 export function wholeNumber(raw: unknown, max: number): number | null {
   if (typeof raw === "number") return Number.isInteger(raw) && raw >= 0 && raw <= max ? raw : null;

@@ -126,6 +126,11 @@ assert.ok(existsSync(new URL("../../public/logo.png", import.meta.url)));
   assert.match(redraw, /!typing\("se-from"\) && !typing\("se-to"\)\) renderTold\(\);/);
   assert.match(redraw, /if \(!typing\("said"\)\) \{ drawTalk\(true\); return; \}/);
 }
+// A read-back is tried 3 times a story: once the server says no (409, or the story stops offering it), no "Try again".
+assert.ok(js.includes("if (err && (err.status === 409 || !s.canCoach)) return `<p class=\"coach-none\">Feedback isn't available for this story.</p>`;"));
+assert.ok(js.includes("T.coachErr[key] = { msg: e.message, status: e.status, ids };"));
+// This week's LinkedIn file is judged by the period it covers (with a day's slack), not by when it was uploaded.
+assert.ok(js.includes("return !!a && (a.periodEnd ? a.periodEnd >= addDays(since, -1) : a.at.slice(0, 10) >= since);"));
 // A post marked posted without its link can get it later from any week: Numbers offers it on the row.
 assert.match(js, /const needsLink = \(p\) => /);
 assert.match(js, /needsLink\(p\) \? `\$\{main0\}<div class="item-more">.*data-act="add-link" data-id=/);

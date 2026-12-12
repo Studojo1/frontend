@@ -12,6 +12,11 @@
   const HREF = { today: BASE, post: BASE + "/post", talk: BASE + "/talk", numbers: BASE + "/numbers", you: BASE + "/you", learn: BASE + "/learn" };
   // The server's LINKEDIN_POST (app/lib/fellow-view.ts): keep the two identical.
   const LINK_OK = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.)?linkedin\.com\/(?:posts|feed\/update)\/[^\s<>"'?#/][^\s<>"']*$/i;
+  // And it must be one post's own link, with its id (a profile's posts page has none), checked on the link cleaned as
+  // the server cleans it. The server's LINKEDIN_POST_LINK (app/lib/fellow-view.ts): keep the two identical.
+  const POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
+  const cleanLink = (s) => "https://www.linkedin.com/" + s.replace(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.)?linkedin\.com\//i, "").split(/[?#]/)[0].replace(/\/+$/, "").replace(/%3A/gi, ":");
+  const postLinkOk = (s) => LINK_OK.test(s) && s.length <= 600 && POST_LINK.test(cleanLink(s));
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
   /* ---------- helpers */
@@ -258,7 +263,12 @@
   /* ================================================================ Today: the one thing to do next */
   // The weekend asks for the last 7 days' export; Monday to Friday for the week before, if it had posts and none
   // came in since its Saturday. By date, not by where the fellowship week starts (weeks run Wednesday to Tuesday).
-  const upToDate = (since) => !!(V.me.analytics && V.me.analytics.at.slice(0, 10) >= since);
+  // This week's file is judged by the period it covers (its last day, when the file says), not by when it was uploaded,
+  // so an old export uploaded today doesn't count. A day's slack: LinkedIn's last 7 days can end the day before the export.
+  const upToDate = (since) => {
+    const a = V.me.analytics;
+    return !!a && (a.periodEnd ? a.periodEnd >= addDays(since, -1) : a.at.slice(0, 10) >= since);
+  };
   function analyticsWeek() {
     const today = TODAY(), d = parseD(today).getUTCDay();
     const lastSat = addDays(today, -((d + 1) % 7)); // today on a Saturday, yesterday on a Sunday
@@ -633,6 +643,7 @@
     const mode = SH.mode, p = findPost(SH.id) || (mode === "link" ? postedEarlier(SH.id) : null), raw = $("#ask-url").value.trim();
     if (!p) { closeSheet(); return; }
     const bad = raw && !LINK_OK.test(raw) ? "That isn't a LinkedIn post link. It should start with linkedin.com/posts/ or linkedin.com/feed/update/"
+      : raw && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."
       : !raw && mode === "link" ? "Paste the link to your post first."
       : !raw && !hasPhoto(p) ? "Paste the link to your post. With no photo added here, we need it to see your post." : "";
     if (bad) { sheetErr("ask-err", bad, "ask-url"); return; }
@@ -854,6 +865,8 @@
       const shown = T.coachOpen.has(s.id);
       return `<button class="btn-link" type="button" data-act="coach-toggle" data-story="${id}" aria-expanded="${shown}">${shown ? "Hide feedback" : "See feedback"}</button>${shown ? coachBlock(s) : ""}`;
     }
+    // The server tries a read-back 3 times a story: after that it says no (409) and stops offering it (canCoach false).
+    if (err && (err.status === 409 || !s.canCoach)) return `<p class="coach-none">Feedback isn't available for this story.</p>`;
     if (err) return `<p class="err">${esc(err.msg)} <button class="btn-link" type="button" data-act="coach-get" data-story="${id}">Try again</button></p>`;
     if (s.canCoach) return `<div class="actions"><button class="btn btn-soft btn-sm" type="button" data-act="coach-get" data-story="${id}">${ic("bulb")}Get feedback</button></div>`;
     return "";
@@ -887,7 +900,7 @@
       redrawTalkParts();
     }, (e) => {
       T.coachBusy.delete(key);
-      T.coachErr[key] = { msg: e.message, ids };
+      T.coachErr[key] = { msg: e.message, status: e.status, ids };
       redrawTalkParts();
     });
   }

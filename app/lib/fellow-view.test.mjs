@@ -7,6 +7,7 @@ import {
   buildFellowView,
   cleanPostUrl,
   LINKEDIN_POST,
+  LINKEDIN_POST_LINK,
   normaliseSlug,
   promptOrder,
   STORY_PROMPTS,
@@ -440,3 +441,24 @@ console.log("fellow-view: coming up ok");
   assert.match(pageJs, /return findPost\(p\.id\) \? `<a class="item" href="\$\{HREF\.post\}\?id=/);
 }
 console.log("fellow-view: earlier weeks list what they count ok");
+
+// ---------------------------------------------------------------- a post's own link, checked before it's sent
+// The server takes only one post's own link, with its id (fellow-page.server.ts postLinkOf: cleanPostUrl, then
+// POST_LINK). The page checks the same, so a fellow pasting their profile's posts page hears it at once.
+{
+  const grab = (name) => new RegExp(`const ${name} = (.+);\n`).exec(pageJs)?.[1];
+  assert.equal(grab("POST_LINK"), `/${LINKEDIN_POST_LINK.source}/i`, "fellow.js POST_LINK matches LINKEDIN_POST_LINK");
+  const pageOk = new Function(`const LINK_OK = ${grab("LINK_OK")}; const POST_LINK = ${grab("POST_LINK")}; const cleanLink = ${grab("cleanLink")}; return ${grab("postLinkOk")};`)();
+  const serverOk = (raw) => { const u = cleanPostUrl(raw)?.replace(/%3A/gi, ":"); return !!u && LINKEDIN_POST_LINK.test(u); };
+  const pid = (n) => (7254000000000000000n + BigInt(n) * (1_000_000n << 22n)).toString();
+  const good = [`https://www.linkedin.com/posts/asha-x-activity-${pid(50)}-AbCd`, `https://www.linkedin.com/posts/asha-k_my-first-week-share-${pid(51)}-Zx_9/`,
+    `https://in.linkedin.com/posts/asha-k_words-ugcPost-${pid(52)}-a1?utm_source=x`, `https://www.linkedin.com/feed/update/urn:li:activity:${pid(53)}/`,
+    `linkedin.com/feed/update/urn%3Ali%3Ashare%3A${pid(54)}`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(55)}`, `www.linkedin.com/posts/asha-k_words-activity-${pid(58)}-x#top`];
+  const bad = ["https://www.linkedin.com/posts/asha-testfellow", "https://www.linkedin.com/posts/asha-testfellow/", "https://www.linkedin.com/posts/asha-k_words-activity-123-x",
+    "https://www.linkedin.com/feed/update/urn:li:activity:12345", "https://www.linkedin.com/in/asha-testfellow", "https://www.linkedin.com/feed/", `https://example.com/posts/x-activity-${pid(56)}`,
+    `https://www.linkedin.com/posts/asha-k_words-activity-${pid(57)}/comments/1`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(59)}9999999`];
+  for (const x of good) assert.ok(pageOk(x) && serverOk(x), `a post's own link: ${x}`);
+  for (const x of bad) assert.ok(!pageOk(x) && !serverOk(x), `not one post's link: ${x}`);
+  assert.ok(pageJs.includes('raw && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."'), "the page says so before sending");
+}
+console.log("fellow-view: post links ok");
