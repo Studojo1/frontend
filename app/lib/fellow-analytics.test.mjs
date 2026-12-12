@@ -122,6 +122,69 @@ const bombFile = await bomb.generateAsync({ type: "uint8array", compression: "DE
 assert.ok(bombFile.length < 100_000, "the test file is small");
 await refusedWith(bombFile);
 
+// A late upload of a month-first export whose dates all read either way (3/5 to 3/11, every part 12 or under): the
+// period is the 7 days, not 5 March read as 3 May to 3 November because November is nearer the upload (audit, Dec 2026).
+const MARCH = ["3/5/2026", "3/6/2026", "3/7/2026", "3/8/2026", "3/9/2026", "3/10/2026", "3/11/2026"];
+const LATE = Date.UTC(2026, 11, 12, 12);
+const lateFile = (dates, range) => book([
+  [["Overall Performance", range], ["Impressions", 400]],
+  [["Date", "Impressions"], ...dates.map((d) => [d, 9])],
+  // A post published before the period, its date also readable both ways (2 January or 1 February).
+  [["Post URL", "Post publish date", "Impressions"], [U1, "1/2/2026", 30]],
+  [["Total followers on " + dates[dates.length - 1] + ":", 120]],
+]);
+a = await readAnalyticsExport(await lateFile(MARCH, "3/5/2026 - 3/11/2026"), LATE);
+assert.deepEqual([a.periodStart, a.periodEnd, a.daily[0].date, a.daily[6].date, a.posts[0].publishedOn], ["2026-03-05", "2026-03-11", "2026-03-05", "2026-03-11", "2026-01-02"],
+  "month first: 7 days, not six months");
+a = await readAnalyticsExport(await lateFile(MARCH.map((d) => d.replace(/^(\d+)\/(\d+)/, "$2/$1")), "5/3/2026 - 11/3/2026"), LATE);
+assert.deepEqual([a.periodStart, a.periodEnd, a.daily[6].date], ["2026-03-05", "2026-03-11", "2026-03-11"], "the same file day first reads day first");
+a = await readAnalyticsExport(await book([[["Overall Performance", "3/5/2026 - 3/11/2026"], ["Impressions", 50]]]), LATE);
+assert.deepEqual([a.periodStart, a.periodEnd], ["2026-03-05", "2026-03-11"], "a stated period alone: the reading that makes it a week");
+
+// ---------------------------------------------------------------- files built to stall the reader
+// Unclosed tags made the old patterns go over the rest of the file once per tag: a 22 KB upload held the server for
+// hours. Each of these unpacks to about 15 MB and must be read (or refused) in under a second or two, before the
+// 3-second budget would refuse it anyway.
+const zipOf = async (files) => {
+  const z = new JSZip();
+  for (const [name, xml] of Object.entries(files)) z.file(name, xml);
+  return z.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+};
+const MB15 = 15 * 1024 * 1024;
+const fill = (unit) => unit.repeat(Math.floor(MB15 / unit.length));
+const IMPRESSIONS_ROW = `<row r="1"><c r="A1" t="inlineStr"><is><t>Impressions</t></is></c><c r="B1"><v>5</v></c></row>`;
+const sheet = (inner) => `<worksheet><sheetData>${inner}</sheetData></worksheet>`;
+const POST_URL_ROW = (n) => `<row>${'<c t="s"><v>0</v></c>'.repeat(n)}</row>`;
+const URL_ROW = (n) => `<row>${'<c t="s"><v>1</v></c>'.repeat(n)}</row>`;
+const stalls = {
+  "rows never closed": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + fill("<row>")) },
+  "cells never closed": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + `<row r="2">${fill("<c>")}</row>`) },
+  "values never closed": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + `<row r="2"><c r="A2">${fill("<v>")}</c></row>`) },
+  "text runs never closed": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + `<row r="2"><c r="A2" t="inlineStr"><is>${fill("<t>")}</is></c></row>`) },
+  "text tags never ended": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + `<row r="2"><c r="A2" t="inlineStr"><is>${fill("<t")}</is></c></row>`) },
+  "shared strings never closed": { "xl/sharedStrings.xml": `<sst>${fill("<si>")}</sst>`, "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW) },
+  "phonetic guides never closed": { "xl/sharedStrings.xml": `<sst><si>${fill("<rPh>")}<t>x</t></si></sst>`, "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW) },
+  "entities never ended": { "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + `<row r="2"><c r="A2" t="inlineStr"><is><t>${fill("&#x1")}</t></is></c></row>`) },
+  "thousands of Post URL lists": {
+    "xl/sharedStrings.xml": `<sst><si><t>Post URL</t></si><si><t>${U1}</t></si></sst>`,
+    "xl/worksheets/sheet1.xml": sheet(IMPRESSIONS_ROW + POST_URL_ROW(5000) + URL_ROW(5000).repeat(140)),
+  },
+};
+for (const [label, files] of Object.entries(stalls)) {
+  const f = await zipOf(files);
+  assert.ok(f.length < 200_000, `${label}: the upload is small (${f.length} bytes)`);
+  const t0 = performance.now();
+  const got = await readAnalyticsExport(f, NOW).then((x) => x, (e) => e);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 2500, `${label}: read in ${Math.round(ms)} ms`);
+  assert.ok(got instanceof AnalyticsFileError || got.totals.impressions === 5, `${label}: refused, or only what's really there is read`);
+}
+
+// A read that runs past its time budget is refused like any other file that isn't an export.
+const good = await book([DISCOVERY, ENGAGEMENT, TOP_POSTS, FOLLOWERS, DEMOGRAPHICS]);
+await assert.rejects(() => readAnalyticsExport(good, NOW, { budgetMs: -1 }), (e) => e instanceof AnalyticsFileError && e.message === NOT_AN_EXPORT);
+assert.equal((await readAnalyticsExport(good, NOW)).totals.impressions, 3101, "within the budget it reads as before");
+
 // The activity number that names a post, from either kind of link.
 assert.equal(activityOf("https://www.linkedin.com/posts/asha-k_some-words-activity-7254000000000000001-AbCd"), "7254000000000000001");
 assert.equal(activityOf(U1), "7390000000000000001");
