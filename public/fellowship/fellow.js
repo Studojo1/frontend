@@ -667,7 +667,7 @@
   const PART_AT = 7500;
   const T = {
     promptIdx: 0, listening: false, spoke: false, typed: false, err: "", quietEnds: 0,
-    parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null,
+    parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false,
     coachBusy: new Set(), coachErr: {}, coachOpen: new Set(), edit: null, open: new Set(),
   };
   let rec = null;
@@ -782,11 +782,11 @@
           <p class="err" id="talk-err" role="alert">${esc(T.err)}</p>
           ${(T.spoke || T.parts.saved) && !T.listening ? `<p class="names">Check the names of companies, colleges and people before you share. Speech to text often gets them wrong: tap the text to fix them.</p>` : ""}
           ${T.parts.saved ? `<p class="parts" role="status">${T.parts.saved === 1 ? "The first part of your story is saved." : `${T.parts.saved} parts of your story are saved.`}${T.listening ? " Keep talking." : " Share the rest when you're done."}</p>` : ""}
-          ${showBox && !T.listening ? `<button class="btn btn-primary btn-wide" type="button" data-act="story-save">Share</button>` : ""}
+          ${showBox ? `<button class="btn btn-primary btn-wide" type="button" data-act="story-save">${T.reply ? "Share answer" : "Share"}</button>` : ""}
           <div class="row-links">
             ${speak && !T.typed && !T.listening && !text.trim() ? `<button class="btn btn-quiet" type="button" data-act="type">${ic("keyboard")}Type instead</button>` : ""}
             ${speak && T.typed ? `<button class="btn btn-quiet" type="button" data-act="talk-instead">${ic("talk")}Talk instead</button>` : ""}
-            ${T.reply ? `<button class="btn btn-quiet" type="button" data-act="reply-cancel">Back to the questions</button>`
+            ${T.reply ? `<button class="btn btn-quiet" type="button" data-act="reply-cancel">${T.leaveArmed ? "Discard answer" : "Back to the questions"}</button>`
               : `<button class="btn btn-quiet" type="button" data-act="another">Another question</button>`}
           </div>
         </div>
@@ -1318,7 +1318,21 @@
 
     // ---------- Talk
     if (act === "another") { if (T.listening) stopListening(); T.promptIdx = (T.promptIdx + 1) % Math.max(1, V.me.storyPrompts.length); drawTalk(true); focusEl('[data-act="another"]'); return; }
-    if (act === "reply-cancel") { T.reply = null; drawTalk(true); focusEl('[data-act="another"]'); return; }
+    if (act === "reply-cancel") {
+      // An answer still in the box never carries over to the main question (Harshada, 10 Dec 2026: hers was shared as a
+      // main story). The first tap says so; a second tap discards it.
+      const box = $("#said"), unsent = !!(box && box.value.trim()) || T.parts.waiting.length > 0;
+      if (unsent && !T.leaveArmed) {
+        T.leaveArmed = true;
+        T.err = "Your answer isn't shared yet. Tap Share answer to send it, or Discard answer to leave without it.";
+        drawTalk(true); focusEl('[data-act="story-save"]');
+        return;
+      }
+      if (T.listening) stopListening();
+      Object.assign(T, { reply: null, leaveArmed: false, listening: false, spoke: false, typed: false, err: "", parts: { saved: 0, waiting: [], prompt: null }, talkAt: null });
+      drawTalk(false); focusEl('[data-act="another"]');
+      return;
+    }
     if (act === "type") {
       if (T.listening) stopListening();
       T.typed = true; drawTalk(true);
@@ -1350,7 +1364,7 @@
       const parts = T.parts.saved + (text.length >= 10 ? 1 : 0);
       const wanted = V.me.storiesWanted, now = V.me.stories.length;
       const joinedNow = now >= wanted && before < wanted;
-      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null });
+      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false });
       drawTalk(false);
       toast(joinedNow ? `You're officially in the Studojo Growth Fellowship, ${V.me.first}. Your first posts arrive here once the team has written them.`
         : parts > 1 ? `Story shared in ${parts} parts. Thank you, ${V.me.first}.` : `Story shared. Thank you, ${V.me.first}.`);
@@ -1370,7 +1384,7 @@
       if (T.listening || T.parts.saved || T.parts.waiting.length || (box && box.value.trim())) { toast("Share what's in the box first, then answer this question.", "error"); return; }
       closeSheet();
       T.reply = { to: st.id, q, question: st.coach.next[q] };
-      T.err = "";
+      T.err = ""; T.leaveArmed = false;
       if (canSpeak() && !T.typed) { T.quietEnds = 0; startListening(); }
       drawTalk(false);
       window.scrollTo({ top: 0, behavior: smooth() });
