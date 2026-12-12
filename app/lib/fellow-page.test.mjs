@@ -33,6 +33,9 @@ try {
   const monday = weekOf(istDate());
   const lastTue = addDays(monday, -6), lastThu = addDays(monday, -4);
   const tue = addDays(monday, 1), thu = addDays(monday, 3), nextTue = addDays(monday, 8);
+  // A post's own link, with a LinkedIn id. Ids made within a minute are one post (sameLinkedInPost): these are 1,000 s apart.
+  const pid = (n) => (7254000000000000000n + BigInt(n) * (1_000_000n << 22n)).toString();
+  const li = (name, n) => `https://www.linkedin.com/posts/${name}-activity-${pid(n)}-AbCd`;
 
   // Column for column as the admin panel creates them (ugc-creators.server.ts), secrets included.
   await setup.query(`
@@ -79,12 +82,12 @@ try {
     ids[key] = r.rows[0].id;
   };
   await addPost("aMissed", 1, lastTue, "ready");
-  await addPost("aDone", 1, lastThu, "posted", { url: "https://www.linkedin.com/posts/asha-done-activity-1", review: JSON.stringify({ note: SECRET }), insight: SECRET });
+  await addPost("aDone", 1, lastThu, "posted", { url: li("asha-done", 1), review: JSON.stringify({ note: SECRET }), insight: SECRET });
   await addPost("aTue", 1, tue, "ready");
   await addPost("aThu", 1, thu, "ready");
   await addPost("aNext", 1, nextTue, "ready", { title: `NEXT-WEEK-${SECRET}` });
   await addPost("kTue", 2, tue, "ready", { body: `KIRAN-BODY-${SECRET}` });
-  await addPost("kPosted", 2, tue, "posted", { url: "https://www.linkedin.com/posts/kiran-activity-2" });
+  await addPost("kPosted", 2, tue, "posted", { url: li("kiran", 2) });
   await setup.query(`INSERT INTO ugc_creator_drafts (creator_id, title, body, due_date) VALUES (1, $1, $1, $2)`, [SECRET, thu]);
   await setup.query(`INSERT INTO ugc_programme (id, rules) VALUES (1, '{"milestones":[{"id":"trial","weeks":2,"name":"2-week certificate","detail":"d"}]}')`);
 
@@ -126,7 +129,7 @@ try {
   assert.equal(view.me.course, "BBA, 3rd year");
 
   // ---------------------------------------------------------------- another fellow's posts can't be touched
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.kTue, url: "https://www.linkedin.com/posts/x-activity-9" }), 404, "posted on another fellow's post");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.kTue, url: li("x", 9) }), 404, "posted on another fellow's post");
   await refused(() => page.applyFellowChange(asha, { intent: "line", postId: ids.kTue, line: "mine now" }), 404, "line on another fellow's post");
   await refused(() => page.applyFellowChange(asha, { intent: "numbers", postId: ids.kPosted, impressions: 1, reactions: 1, comments: 1 }), 404, "numbers on another fellow's post");
   await page.applyFellowChange(asha, { intent: "copied", postId: ids.kTue });
@@ -185,24 +188,24 @@ try {
   assert.deepEqual([mineV.yourVersion, mineV.versionReply], [null, "The first line is what works on LinkedIn."]);
 
   // ---------------------------------------------------------------- the fellow's own posts
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aNext, url: "https://www.linkedin.com/posts/x-activity-10" }), 409, "next week's post can't be marked yet");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aNext, url: li("x", 10) }), 409, "next week's post can't be marked yet");
   assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [ids.aNext])).status, "ready");
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: "https://www.linkedin.com/posts/asha-done-activity-1/" }), 409, "a link already saved for another post");
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: "https://www.linkedin.com/posts/kiran-activity-2" }), 409, "another fellow's post link");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: li("asha-done", 1) + "/" }), 409, "a link already saved for another post");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: li("kiran", 2) }), 409, "another fellow's post link");
   await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: "https://example.com/posts/x" }), 400, "not a LinkedIn post link");
   await page.applyFellowChange(asha, { intent: "copied", postId: ids.aTue });
   await page.applyFellowChange(asha, { intent: "line", postId: ids.aTue, line: "  My   own line \u0000 " });
-  await page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: "https://in.linkedin.com/posts/asha-tue-activity-3?utm_source=share" });
+  await page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: li("asha-tue", 3).replace("www.", "in.") + "?utm_source=share" });
   const t = await one(`SELECT status, own_line, copied_at, post_url FROM ugc_creator_posts WHERE id = $1`, [ids.aTue]);
   assert.equal(t.status, "posted");
   assert.equal(t.own_line, "My own line");
   assert.ok(t.copied_at);
-  assert.equal(t.post_url, "https://www.linkedin.com/posts/asha-tue-activity-3");
+  assert.equal(t.post_url, li("asha-tue", 3));
   await refused(() => page.applyFellowChange(asha, { intent: "line", postId: ids.aTue, line: "too late" }), 409, "the line can't change once posted");
   await refused(() => page.addFellowImage("photo", asha, ids.aTue, PHOTO), 409, "photos can't change once posted");
   await refused(() => page.removeFellowImage("photo", asha, ids.aTue, photos[1].split("/").pop().slice(0, -4)), 409, "a posted post's photos stay");
   await refused(() => page.applyFellowChange(asha, { intent: "photo-help", postId: ids.aTue }), 409, "no help needed once posted");
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: "https://www.linkedin.com/posts/asha-again-activity-4" }), 409, "posted twice");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aTue, url: li("asha-again", 4) }), 409, "posted twice");
   await refused(() => page.applyFellowChange(asha, { intent: "numbers", postId: ids.aThu, impressions: 1, reactions: 1, comments: 1 }), 409, "numbers before posting");
   await page.applyFellowChange(asha, { intent: "numbers", postId: ids.aTue, impressions: "1,240", reactions: 31, comments: "4" });
   assert.equal((await one(`SELECT impressions FROM ugc_creator_posts WHERE id = $1`, [ids.aTue])).impressions, 1240);
@@ -214,16 +217,16 @@ try {
   const late = await one(`SELECT status, post_url, posted_at FROM ugc_creator_posts WHERE id = $1`, [ids.aMissed]);
   assert.deepEqual([late.status, late.post_url], ["posted", null], "last week's post can be marked late, without a link");
   await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: "" }), 409, "marked again without a link");
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: "https://www.linkedin.com/posts/kiran-activity-2" }), 409, "a link already saved for another fellow's post");
-  await page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: "https://www.linkedin.com/posts/asha-late-activity-5" });
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: li("kiran", 2) }), 409, "a link already saved for another fellow's post");
+  await page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: li("asha-late", 5) });
   const linked = await one(`SELECT status, post_url, posted_at FROM ugc_creator_posts WHERE id = $1`, [ids.aMissed]);
-  assert.equal(linked.post_url, "https://www.linkedin.com/posts/asha-late-activity-5", "the link is added later");
+  assert.equal(linked.post_url, li("asha-late", 5), "the link is added later");
   assert.equal(linked.posted_at.getTime(), late.posted_at.getTime(), "adding the link keeps the time it was marked as posted");
-  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: "https://www.linkedin.com/posts/asha-other-activity-6" }), 409, "a saved link can't be replaced");
+  await refused(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aMissed, url: li("asha-other", 6) }), 409, "a saved link can't be replaced");
 
   // The team puts a post on hold ('blocked'): the page shows a notice without its text, and every change is refused.
   await addPost("aHeld", 1, thu, "blocked", { body: `HELD-${SECRET}` });
-  for (const change of [{ intent: "posted", url: "https://www.linkedin.com/posts/asha-held-activity-9" }, { intent: "line", line: "x" }, { intent: "numbers", impressions: 1, reactions: 1, comments: 1 }]) {
+  for (const change of [{ intent: "posted", url: li("asha-held", 11) }, { intent: "line", line: "x" }, { intent: "numbers", impressions: 1, reactions: 1, comments: 1 }]) {
     await assert.rejects(() => page.applyFellowChange(asha, { ...change, postId: ids.aHeld }), (e) => e.status === 409 && /on hold/.test(e.message), `${change.intent} on a held post`);
   }
   await page.applyFellowChange(asha, { intent: "copied", postId: ids.aHeld });
@@ -237,7 +240,7 @@ try {
   // The team pulls a post back (admin pullBack DELETEs it) while the page is open: the fellow is told, not misled.
   await page.applyFellowChange(asha, { intent: "copied", postId: ids.aThu });
   await setup.query(`DELETE FROM ugc_creator_posts WHERE id = $1 AND status <> 'posted'`, [ids.aThu]);
-  for (const change of [{ intent: "posted", url: "https://www.linkedin.com/posts/asha-thu-activity-8" }, { intent: "line", line: "x" }, { intent: "numbers", impressions: 1, reactions: 1, comments: 1 }]) {
+  for (const change of [{ intent: "posted", url: li("asha-thu", 8) }, { intent: "line", line: "x" }, { intent: "numbers", impressions: 1, reactions: 1, comments: 1 }]) {
     await assert.rejects(() => page.applyFellowChange(asha, { ...change, postId: ids.aThu }), (e) => e.status === 404 && /taken this post back/.test(e.message), `${change.intent} on a pulled-back post`);
   }
   await addPost("aThu", 1, thu, "ready");
@@ -341,13 +344,32 @@ try {
     await refused(() => page.coachTalk(asha, bad, model()), 404, `story ids ${JSON.stringify(bad)}`);
   }
   assert.equal(calls.length, 1, "nothing refused reached the model");
-  // The model failing, or answering badly: the fellow is told, and can ask again straight away.
+  // The model failing, or answering badly: the fellow is told, and can ask again straight away, three tries in all
+  // (audit, Dec 2026: a failed read cleared itself, so a page could ask without end, a model call each time).
   await refused(() => page.coachTalk(asha, [p3], async () => { throw new CoachUnavailable("down"); }), 503, "the model is down");
-  assert.equal(await coachOn(p3), null, "a failed read leaves no claim behind");
+  let c3 = await coachOn(p3);
+  assert.deepEqual([c3.failed, c3.tries, c3.pending], [true, 1, undefined], "a failed read leaves no claim behind, only its count");
+  assert.equal((await storyOf(asha, p3)).canCoach, true, "the page offers feedback again");
   await refused(() => page.coachTalk(asha, [p3], model("not json")), 503, "an answer that isn't JSON");
-  await refused(() => page.coachTalk(asha, [p3], model({ heard: [], next: ["q"] })), 503, "an answer with nothing heard");
+  calls = [];
+  await assert.rejects(() => page.coachTalk(asha, [p3], model({ heard: [], next: ["q"] })), (e) => e instanceof FellowInputError && e.status === 503 && /couldn't get feedback/.test(e.message),
+    "an answer with nothing heard, the third try: the fellow is told it was the last");
+  assert.equal(calls.length, 1);
+  sv = await storyOf(asha, p3);
+  assert.deepEqual([sv.canCoach, sv.reading, sv.coach], [false, false, null], "after three tries the page stops offering feedback");
+  await assert.rejects(() => page.coachTalk(asha, [p3], model()), (e) => e instanceof FellowInputError && e.status === 409 && /couldn't get feedback/.test(e.message), "a fourth ask is refused");
+  await refused(() => page.applyFellowChange(asha, { intent: "coach", storyIds: [p3] }), 409, "from the page too");
+  assert.equal(calls.length, 1, "and never reaches the model");
+  // A read that died on its last try isn't taken again after the wait either (one that died earlier is: below).
+  await setup.query(`UPDATE ugc_creator_stories SET coach = jsonb_build_object('pending', true, 'at', now() - interval '3 minutes', 'tries', 3) WHERE id = $1`, [p3]);
+  assert.equal((await storyOf(asha, p3)).canCoach, false);
+  await page.coachTalk(asha, [p3], model());
+  assert.equal(calls.length, 1);
+  await setup.query(`UPDATE ugc_creator_stories SET coach = NULL WHERE id = $1`, [p3]);
   await refused(() => page.applyFellowChange(asha, { intent: "coach", storyIds: [p3] }), 503, "no model key on this environment");
-  assert.equal(await coachOn(p3), null);
+  c3 = await coachOn(p3);
+  assert.deepEqual([c3.failed, c3.tries], [true, 1], "a missing key counts as a try too");
+  await setup.query(`UPDATE ugc_creator_stories SET coach = NULL WHERE id = $1`, [p3]);
   // Two pages asking at once: one model call; the other sees it being read.
   calls = [];
   const slow = page.coachTalk(asha, [p3], model(READ, 300));
@@ -686,13 +708,144 @@ try {
   assert.equal(kPerView.waitsFor && Number(kPerView.waitsFor.id), kStu, "the personal post names the Studojo post to put up first");
   assert.equal(kView.me.thisWeek.posts.find((p) => Number(p.id) === kStu).waitsFor, null, "a Studojo post never waits");
   await refused(() => page.applyFellowChange(kiran, { intent: "copied", postId: kPer }), 409, "can't copy it before the Studojo post");
-  await refused(() => page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: "https://www.linkedin.com/posts/kiran-own-activity-31" }), 409, "can't mark it posted before the Studojo post");
+  await refused(() => page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: li("kiran-own", 31) }), 409, "can't mark it posted before the Studojo post");
   assert.equal((await one(`SELECT status, copied_at FROM ugc_creator_posts WHERE id = $1`, [kPer])).status, "ready");
-  await page.applyFellowChange(kiran, { intent: "posted", postId: kEarly, url: "https://www.linkedin.com/posts/kiran-early-activity-32" });
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kEarly, url: li("kiran-early", 32) });
   assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [kEarly])).status, "posted", "a personal post due before the Studojo one is free");
-  await page.applyFellowChange(kiran, { intent: "posted", postId: kStu, url: "https://www.linkedin.com/posts/kiran-stu-activity-33" });
-  await page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: "https://www.linkedin.com/posts/kiran-own-activity-31" });
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kStu, url: li("kiran-stu", 33) });
+  await page.applyFellowChange(kiran, { intent: "posted", postId: kPer, url: li("kiran-own", 31) });
   assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [kPer])).status, "posted", "once the Studojo post is up, it unlocks");
+
+  // ================================================================ audit fixes (Dec 2026). Every person here is made up.
+  const mkFellow = async (name, slug) => {
+    const r = await setup.query(`INSERT INTO ugc_creators (token, full_name, college, field, cohort, status, connections_at_join, joined_at, slug)
+      VALUES ($1, $2, 'Test College', 'Commerce', 'A', 'active', 200, now() - interval '30 days', $3) RETURNING id`, [`tok-${slug}`, name, slug]);
+    return { id: r.rows[0].id, fellow: await page.findFellow(slug) };
+  };
+
+  // ---------------------------------------------------------------- post links: a real post's own link, one post per link
+  for (const ok of [li("asha-x", 50), `https://www.linkedin.com/posts/asha-k_my-first-week-share-${pid(51)}-Zx_9/`, `https://in.linkedin.com/posts/asha-k_words-ugcPost-${pid(52)}-a1?utm_source=x`,
+    `https://www.linkedin.com/feed/update/urn:li:activity:${pid(53)}/`, `linkedin.com/feed/update/urn%3Ali%3Ashare%3A${pid(54)}`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(55)}`]) {
+    assert.ok(page.postLinkOf(ok), `a post's own link: ${ok}`);
+  }
+  assert.equal(page.postLinkOf(`linkedin.com/feed/update/urn%3Ali%3Ashare%3A${pid(54)}`).url, `https://www.linkedin.com/feed/update/urn:li:share:${pid(54)}`, "an encoded link is saved plainly");
+  assert.equal(page.postLinkOf(li("asha-x", 50)).id, BigInt(pid(50)));
+  for (const bad of ["https://www.linkedin.com/posts/asha-testfellow", "https://www.linkedin.com/posts/asha-testfellow/", "https://www.linkedin.com/posts/asha-k_words-activity-123-x",
+    "https://www.linkedin.com/feed/update/urn:li:activity:12345", "https://www.linkedin.com/in/asha-testfellow", "https://www.linkedin.com/feed/", `https://example.com/posts/x-activity-${pid(56)}`,
+    `https://www.linkedin.com/posts/asha-k_words-activity-${pid(57)}/comments/1`]) {
+    assert.equal(page.postLinkOf(bad), null, `not one post's link: ${bad}`);
+  }
+  await addPost("aLink", 1, thu, "ready");
+  await assert.rejects(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aLink, url: "https://www.linkedin.com/posts/asha-testfellow" }),
+    (e) => e instanceof FellowInputError && e.status === 400 && /isn't the link to a LinkedIn post/.test(e.message), "a profile's posts page (what a fellow pasted on the live page) is refused");
+  // aDone is saved with an activity link (ACT.done, above); the same post's share id is made moments later.
+  const shareOfDone = (BigInt(ACT.done) + (5_000n << 22n) + 77n).toString();
+  const shareOfKiran = (BigInt(pid(2)) + (3_000n << 22n) + 11n).toString();
+  const mine = await page.applyFellowChange(asha, { intent: "posted", postId: ids.aLink, url: `https://www.linkedin.com/posts/asha-k_some-words-share-${shareOfDone}-Qw` }).catch((e) => e);
+  const theirs = await page.applyFellowChange(asha, { intent: "posted", postId: ids.aLink, url: `https://www.linkedin.com/feed/update/urn:li:share:${shareOfKiran}` }).catch((e) => e);
+  assert.ok(mine instanceof FellowInputError && mine.status === 409, "the same post by its other id, already saved for another of their posts");
+  assert.ok(theirs instanceof FellowInputError && theirs.status === 409, "the same post as another fellow's saved link");
+  assert.equal(mine.message, theirs.message, "the answer is the same whoever's post it is: nothing of another fellow's links shows");
+  assert.ok(!/Kiran|another fellow/i.test(theirs.message));
+  assert.equal((await one(`SELECT status FROM ugc_creator_posts WHERE id = $1`, [ids.aLink])).status, "ready");
+  await page.applyFellowChange(asha, { intent: "posted", postId: ids.aLink, url: `https://www.linkedin.com/feed/update/urn%3Ali%3Aactivity%3A${pid(60)}/` });
+  assert.equal((await one(`SELECT post_url FROM ugc_creator_posts WHERE id = $1`, [ids.aLink])).post_url, `https://www.linkedin.com/feed/update/urn:li:activity:${pid(60)}`, "a new post's link is saved");
+
+  // ---------------------------------------------------------------- a post due after this week: "opens on", not "already posted"
+  const opens = `This post opens on ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${weekOf(nextTue)}T00:00:00Z`))}.`;
+  assert.match(opens, /^This post opens on Wednesday \d{1,2} [A-Z][a-z]+\.$/);
+  for (const change of [{ intent: "line", line: "x" }, { intent: "posted", url: li("asha-next", 61) }, { intent: "posted" }, { intent: "rewrite", text: MINE }, { intent: "photo-help" }]) {
+    await assert.rejects(() => page.applyFellowChange(asha, { ...change, postId: ids.aNext }), (e) => e instanceof FellowInputError && e.status === 409 && e.message === opens, `${change.intent} on next week's post`);
+  }
+  await assert.rejects(() => page.applyFellowChange(asha, { intent: "line", postId: ids.aTue, line: "x" }), (e) => /already posted/.test(e.message), "a posted post still says so");
+  assert.deepEqual(Object.values(await one(`SELECT status, own_line, post_url, photo_help_at, rewrite_body FROM ugc_creator_posts WHERE id = $1`, [ids.aNext])), ["ready", null, null, null, null]);
+
+  // ---------------------------------------------------------------- an upload never lowers a number the fellow typed
+  await page.applyFellowChange(asha, { intent: "numbers", postId: ids.aDone, impressions: 9000, reactions: 40, comments: 6 });
+  await page.addFellowAnalytics(asha, await weekFile({ total: 4100, done: 2700 }), Date.now());
+  assert.equal((await one(`SELECT impressions FROM ugc_creator_posts WHERE id = $1`, [ids.aDone])).impressions, 9000, "typed 9,000 stays over the file's 2,700");
+  await page.applyFellowChange(asha, { intent: "numbers", postId: ids.aDone, impressions: 100, reactions: 40, comments: 6 });
+  await page.addFellowAnalytics(asha, await weekFile({ total: 4200, done: 2800 }), Date.now() + 1);
+  assert.equal((await one(`SELECT impressions FROM ugc_creator_posts WHERE id = $1`, [ids.aDone])).impressions, 2800, "a higher count from the file still comes in");
+
+  // ---------------------------------------------------------------- failed uploads count toward the day's limit
+  const ravi = await mkFellow("Ravi Testfellow", "ravi-q2w3e4r5");
+  const attempts = async () => (await one(`SELECT count(*)::int AS n FROM ugc_creator_upload_attempts WHERE creator_id = $1`, [ravi.id])).n;
+  // A file built to stall the old reader (rows never closed), refused in good time.
+  const stall = new JSZip();
+  stall.file("xl/worksheets/sheet1.xml", `<worksheet><sheetData>${"<row>".repeat(3_000_000)}</sheetData></worksheet>`);
+  const stallFile = Buffer.from(await stall.generateAsync({ type: "uint8array", compression: "DEFLATE" }));
+  assert.ok(stallFile.length < 100_000);
+  const s0 = performance.now();
+  await refused(() => page.addFellowAnalytics(ravi.fellow, stallFile), 422, "a stalling file is refused as not an export");
+  assert.ok(performance.now() - s0 < 2500, "and quickly");
+  for (let i = 0; i < 9; i++) await refused(() => page.addFellowAnalytics(ravi.fellow, noImpressions), 422, `refused upload ${i + 2}`);
+  assert.equal(await attempts(), 10, "each refused file is counted");
+  await refused(() => page.addFellowAnalytics(ravi.fellow, good), 429, "an eleventh upload in a day, even a good one, after ten refused");
+  assert.equal(await attempts(), 10, "the refusal at the limit isn't read, so isn't counted");
+  assert.equal((await rowsFor(ravi.id)).length, 0);
+  await setup.query(`UPDATE ugc_creator_upload_attempts SET at = now() - interval '25 hours' WHERE creator_id = $1`, [ravi.id]);
+  // Storage failing isn't the fellow's fault: it doesn't count.
+  proofStore.put = async () => { throw new Error("storage down"); };
+  await assert.rejects(() => page.addFellowAnalytics(ravi.fellow, good));
+  proofStore.put = async (name, data, type) => { if (stored.has(name)) throw new Error("overwrite"); stored.set(name, Buffer.from(data)); storedType.set(name, type); };
+  assert.equal((await one(`SELECT count(*)::int AS n FROM ugc_creator_upload_attempts WHERE creator_id = $1 AND at > now() - interval '1 day'`, [ravi.id])).n, 0);
+  await page.addFellowAnalytics(ravi.fellow, good, Date.now());
+  assert.equal((await rowsFor(ravi.id)).length, 1, "the next day it's taken");
+  assert.equal((await one(`SELECT count(*)::int AS n FROM ugc_creator_upload_attempts WHERE creator_id = $1 AND at > now() - interval '1 day'`, [ravi.id])).n, 0, "a saved upload counts once, as an upload");
+  // A burst: no more read at once than the day allows.
+  const burst2 = await Promise.allSettled(Array.from({ length: 12 }, () => page.addFellowAnalytics(ravi.fellow, noImpressions)));
+  assert.equal(burst2.filter((r) => r.status === "rejected" && r.reason.status === 422).length, 9, "nine read (one upload saved already)");
+  assert.equal(burst2.filter((r) => r.status === "rejected" && r.reason.status === 429).length, 3);
+
+  // ---------------------------------------------------------------- which export the page shows, and which counts as this week's
+  const neha = await mkFellow("Neha Testfellow", "neha-z8x7c6v5");
+  const addRow = (period, uploaded, impressions, posts = []) => setup.query(
+    `INSERT INTO ugc_creator_analytics (creator_id, file_url, period_start, period_end, data, uploaded_at) VALUES ($1, 'f', $2, $3, $4, $5) RETURNING id`,
+    [neha.id, period?.[0] ?? null, period?.[1] ?? null, JSON.stringify({ totals: { impressions }, demographics: {}, posts }), uploaded]);
+  const nowIso = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+  const current = (await addRow([from, today], nowIso(5), 500)).rows[0].id;
+  await addRow([addDays(today, -60), addDays(today, -54)], nowIso(1), 9000);
+  await addRow([addDays(today, 300), addDays(today, 306)], nowIso(0.5), 7);
+  await addRow(null, nowIso(0.2), 3);
+  let na = (await page.loadFellowView(neha.fellow)).me.analytics;
+  assert.deepEqual([na.impressions, na.periodEnd], [500, today], "the latest period wins, not the latest upload (an old file, a period in the future, one with no period)");
+  await setup.query(`DELETE FROM ugc_creator_analytics WHERE id = $1`, [current]);
+  await setup.query(`DELETE FROM ugc_creator_analytics WHERE creator_id = $1 AND (period_end > $2 OR period_end IS NULL)`, [neha.id, today]);
+  na = (await page.loadFellowView(neha.fellow)).me.analytics;
+  assert.equal(na.impressions, 9000, "an old export alone still shows its numbers");
+  assert.equal(na.at.slice(0, 10), addDays(today, -54), "but as of the end of its period, so the page doesn't take it for this week's file");
+  assert.equal(page.currentExport({ uploaded_at: `${today}T10:00:00Z`, period_start: addDays(today, -20), period_end: addDays(today, -14), totals: {} }).uploaded_at, `${today}T10:00:00Z`, "two weeks late is still taken as uploaded");
+  await setup.query(`DELETE FROM ugc_creator_analytics WHERE creator_id = $1`, [neha.id]);
+
+  // ---------------------------------------------------------------- a page load reads only the latest uploads
+  const nUrl = li("neha", 70);
+  await setup.query(`INSERT INTO ugc_creator_posts (creator_id, title, body, due_date, status, posted_at, post_url) VALUES ($1, 'Neha one', 'Neha body', $2, 'posted', now(), $3)`, [neha.id, tue, nUrl]);
+  const listed = [{ url: nUrl, publishedOn: today, impressions: 777 }];
+  const nehaPost = async () => (await page.loadFellowView(neha.fellow)).me.thisWeek.posts.find((p) => p.title === "Neha one")?.metrics?.impressions ?? null;
+  const ancient = (await addRow([from, today], new Date(Date.now() - 400 * 86400e3).toISOString(), 1, listed)).rows[0].id;
+  assert.equal(await nehaPost(), null, "an upload from over a year ago isn't read");
+  await setup.query(`UPDATE ugc_creator_analytics SET uploaded_at = now() - interval '10 days' WHERE id = $1`, [ancient]);
+  assert.equal(await nehaPost(), 777, "a recent one is");
+  for (let i = 0; i < 40; i++) await addRow([from, today], new Date(Date.now() - (9 - i * 0.1) * 86400e3).toISOString(), 1);
+  assert.equal(await nehaPost(), null, "only the latest 40");
+  await setup.query(`UPDATE ugc_creator_analytics SET period_start = NULL WHERE creator_id = $1 AND id <> $2 AND id IN (SELECT id FROM ugc_creator_analytics WHERE creator_id = $1 AND id <> $2 LIMIT 1)`, [neha.id, ancient]);
+  assert.equal(await nehaPost(), 777, "an upload with no period isn't one of them (it can't count for any post)");
+
+  // ---------------------------------------------------------------- the certificate check: a database error isn't "no such certificate"
+  await setup.query(`ALTER TABLE ugc_programme RENAME TO ugc_programme_away`);
+  try {
+    await assert.rejects(() => page.findCertificate(ID), "a failed read is an error");
+    res = await verifyRoute.loader({ params: { id: ID }, request: new Request(`https://app.studojo.com/fellowship-growth/verify/${ID}`) });
+    assert.equal(res.status, 503, "the check page says to try again");
+    assert.ok(!(await res.text()).includes("couldn't find this certificate"));
+    await assert.rejects(() => page.loadFellowView(certFellow, new Date(), { strict: true }), "strict: no rules, no milestones to check");
+    assert.equal((await page.loadFellowView(certFellow)).me.milestones.length, 0, "the fellow's own page still loads without them");
+  } finally {
+    await setup.query(`ALTER TABLE ugc_programme_away RENAME TO ugc_programme`);
+  }
+  assert.equal((await page.findCertificate(ID))?.name, "Cert Testfellow", "back to normal once the database is");
+
   console.log("fellow-page: ok");
 } finally {
   if (appDb) await appDb.$client.end().catch(() => {});

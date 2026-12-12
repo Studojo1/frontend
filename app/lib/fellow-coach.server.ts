@@ -54,6 +54,12 @@ export type CoachAsk = (system: string, user: string) => Promise<string>;
 
 export class CoachUnavailable extends Error {}
 
+/**
+ * Read-backs one story can ask for, failed ones included (audit, Dec 2026: a failed read cleared itself, so a page
+ * could ask again and again, a model call each time). After this many, the story is kept but not read back.
+ */
+export const COACH_TRIES_MAX = 3;
+
 export const COACH_SYSTEM = `You read back a talk from a student in the Studojo Growth Fellowship. They spoke (speech-to-text, so expect wrong words and missing punctuation) or typed about their own life. Writers turn what students share into LinkedIn posts under the student's name: three a week about their growth, their work and the people they meet, and two that mention Studojo. You don't write posts. You tell the student, briefly, what came through and how to make their next answer more useful.
 
 Material for a post: one specific moment (where, when, who was there), what they did, what happened next, a result or a number, what changed in how they think, an honest setback, a person who helped them.
