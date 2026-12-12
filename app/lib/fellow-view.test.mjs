@@ -409,3 +409,34 @@ console.log("fellow-view: talks ok");
   assert.ok(pageJs.includes('${later ? `<div class="stack">${later}</div>` : ""}'), "under this week's post");
 }
 console.log("fellow-view: coming up ok");
+
+// ---------------------------------------------------------------- every earlier week lists what it counts
+// A fellow (12 Dec 2026) saw "3 of 4 posted" with three posts listed, and weeks of "0 of 2" with nothing: the queue
+// had moved their unposted posts to later days, so their first weeks counted them (planned_due) but didn't list them.
+// Every post planned in a week is now one of its rows: missed (still postable late), moved (due later now) or posted.
+{
+  const rowsAgree = (view) => view.me.history.every((w) => w.due === w.missed.length + w.moved.length + w.posts.length);
+  const mv = buildFellowView({ ...input, posts: [
+    ...posts,
+    post(60, "2026-11-02", "ready", { planned_due: "2026-10-24" }), // moved to this week
+    post(61, "2026-11-12", "ready", { planned_due: "2026-10-22" }), // moved past this week
+    post(62, "2026-10-27", "ready", { planned_due: "2026-10-22" }), // moved, but still before this week: missed
+    post(63, "2026-11-19", "ready", { planned_due: "2026-10-15" }), // a whole earlier week moved on
+    post(64, "2026-10-16", "posted", { posted_at: null }), // marked posted with no time
+  ] }, NOW);
+  const wk = (w) => mv.me.history.find((h) => h.week === w);
+  assert.ok(rowsAgree(mv), "every earlier week lists as many posts as it counts");
+  assert.ok(rowsAgree(v) && rowsAgree(missed) && rowsAgree(late), "in the other views too");
+  assert.deepEqual([wk("2026-10-21").due, wk("2026-10-21").posts.length, wk("2026-10-21").missed.map((p) => p.id), wk("2026-10-21").moved.map((p) => [p.id, p.day, p.date])],
+    [5, 2, ["62"], [["60", "Mon", "2026-11-02"], ["61", "Thu", "2026-11-12"]]], "two posted, one missed, two moved (with the day each is due now)");
+  assert.deepEqual(wk("2026-10-14").moved.map((p) => p.id), ["63"]);
+  assert.ok(wk("2026-10-14").posts.some((p) => p.id === "64" && p.postedAt === null), "a post marked posted with no time is still listed");
+  assert.ok(!mv.me.history.some((w) => w.moved.some((p) => "body" in p)), "a moved row carries no text");
+  assert.ok(mv.me.thisWeek.posts.some((p) => p.id === "60") && mv.me.comingUp.some((p) => p.id === "61"), "and each still shows where it's due now");
+  assert.ok(!mv.me.history.some((w) => w.missed.some((p) => ["60", "61", "63"].includes(p.id))), "a moved post isn't offered as a late one");
+  // The page lists them: this week's opens on Post, a later one just shows its new day.
+  assert.ok(pageJs.includes("Not posted yet · moved to ${dshort(p.date)} ${dmed(p.date)}"));
+  assert.match(pageJs, /\(wk\.missed \|\| \[\]\)\.map\(missedRow\)\.join\(""\) \+ \(wk\.moved \|\| \[\]\)\.map\(movedRow\)\.join\(""\) \+ wk\.posts\.map\(row\)\.join\(""\)/);
+  assert.match(pageJs, /return findPost\(p\.id\) \? `<a class="item" href="\$\{HREF\.post\}\?id=/);
+}
+console.log("fellow-view: earlier weeks list what they count ok");

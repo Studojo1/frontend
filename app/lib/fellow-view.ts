@@ -623,6 +623,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     };
   };
 
+  const postedOrder = (p: FellowPostRow) => { const ms = toMs(p.posted_at); return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER; };
   const thisWeekPosts = posts.filter((p) => dueWeek(p) === thisWeek).sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id);
   const history = [...byWeek.keys()]
     .filter((w) => w < thisWeek)
@@ -635,7 +636,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
         complete: complete(w),
         due: ps.length,
         // Posts that week that never went up: they can still be marked posted, late. One that moved up to this
-        // week or later shows there instead.
+        // week or later can be posted there instead, so it's under moved.
         missed: ps
           .filter((p) => !isPosted(p) && dueWeek(p) < thisWeek)
           .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
@@ -644,13 +645,24 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
             return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, body: v.body, ownLine: v.ownLine,
               photoIdea: v.photoIdea, photos: v.photos, photoHelp: v.photoHelp, yourVersion: v.yourVersion, versionReply: v.versionReply, waitsFor: v.waitsFor };
           }),
+        // Posts planned for that week that haven't gone up and have moved to this week or later (the queue moves a
+        // missed post to the next free day): listed in their first week too, so a week's count (due) and its rows
+        // (missed, moved and posts) always agree. date is the day it's due now.
+        moved: ps
+          .filter((p) => !isPosted(p) && dueWeek(p) >= thisWeek)
+          .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
+          .map((p) => {
+            const date = dayOf(p.due_date);
+            return { id: String(p.id), day: dowShort(date), date, title: p.title, kind: p.kind === "studojo" ? "studojo" : "personal" };
+          }),
+        // Every posted one, in the order they went up (one marked posted with no time, last).
         posts: ps
-          .filter((p) => isPosted(p) && Number.isFinite(toMs(p.posted_at)))
-          .sort((a, b) => toMs(a.posted_at) - toMs(b.posted_at))
+          .filter(isPosted)
+          .sort((a, b) => postedOrder(a) - postedOrder(b) || a.id - b.id)
           .map((p) => {
             const v = postView(p);
             // url: null when it was marked posted without its link, which can still be added (the page's Numbers).
-            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, url: v.url, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
+            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, url: p.post_url ?? null, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
           }),
       };
     });

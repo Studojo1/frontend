@@ -1021,9 +1021,9 @@
     const thisWeekPosted = counted().filter((p) => p.status === "posted");
     if (thisWeekPosted.length) weeks.push({ label: "This week", sub: `${postedCount()} of ${dueCount()} posted`, posts: thisWeekPosted.map((p) => Object.assign({ editable: true }, p)) });
     for (const wk of M.history) {
-      if (!wk.posts.length && !(wk.missed || []).length) continue;
+      if (!wk.posts.length && !(wk.missed || []).length && !(wk.moved || []).length) continue;
       weeks.push({ label: `${dmed(wk.week)} to ${dmed(addDays(wk.week, 6))}`, sub: wk.complete ? (wk.due === 1 ? "Posted" : `All ${wk.due} posted`) : `${wk.posts.length} of ${wk.due} posted`,
-        posts: wk.posts.map((p) => Object.assign({ editable: !p.metrics && !!p.numbersDue && p.numbersDue <= today }, p)), missed: wk.missed || [] });
+        posts: wk.posts.map((p) => Object.assign({ editable: !p.metrics && !!p.numbersDue && p.numbersDue <= today }, p)), missed: wk.missed || [], moved: wk.moved || [] });
     }
     const row = (p) => {
       const m = p.metrics, when = p.postedAt ? `${dshort(p.postedAt)} ${dmed(p.postedAt)}` : dmed(p.date);
@@ -1036,6 +1036,13 @@
     };
     // A post from that week that never went up, as on the old page's activity: it opens on Post, where it can still be posted and marked.
     const missedRow = (p) => `<a class="item" href="${HREF.post}?id=${encodeURIComponent(p.id)}"><span class="ic-bubble warm">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(`${dshort(p.date)} ${dmed(p.date)} · Not marked as posted`)}</span></span>${ic("chev", "chev")}</a>`;
+    // A post planned for that week that hasn't gone up and moved to a later day (the queue does that): listed in its first
+    // week too, so the week's count and its rows agree. One that's this week's now opens on Post; a later one is in
+    // Coming up there, so it just shows its new day.
+    const movedRow = (p) => {
+      const inner = `<span class="ic-bubble warm">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(`Not posted yet · moved to ${dshort(p.date)} ${dmed(p.date)}`)}</span></span>`;
+      return findPost(p.id) ? `<a class="item" href="${HREF.post}?id=${encodeURIComponent(p.id)}">${inner}${ic("chev", "chev")}</a>` : `<div class="item">${inner}</div>`;
+    };
     const lines = seenLines();
     main.innerHTML = `
       <p class="eyebrow">${a && a.periodStart && a.periodEnd ? `${esc(dmed(a.periodStart))} to ${esc(dmed(a.periodEnd))}` : "Every Sunday"}</p>
@@ -1058,7 +1065,7 @@
           <p class="note">These steps are for LinkedIn on a computer.</p>
         </details>
         ${lines.length ? `<div class="card"><p class="card-label">What we're seeing</p><ul class="seen">${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>` : ""}
-        ${weeks.map((wk) => `<div class="card list pad0"><p class="list-title">${esc(wk.label)}</p><p class="item-sub list-sub">${esc(wk.sub)}</p>${(wk.missed || []).map(missedRow).join("") + wk.posts.map(row).join("") || `<div class="item"><span class="item-sub">Nothing posted that week.</span></div>`}</div>`).join("")}
+        ${weeks.map((wk) => `<div class="card list pad0"><p class="list-title">${esc(wk.label)}</p><p class="item-sub list-sub">${esc(wk.sub)}</p>${(wk.missed || []).map(missedRow).join("") + (wk.moved || []).map(movedRow).join("") + wk.posts.map(row).join("") || `<div class="item"><span class="item-sub">Nothing posted that week.</span></div>`}</div>`).join("")}
       </div>`;
   }
 
