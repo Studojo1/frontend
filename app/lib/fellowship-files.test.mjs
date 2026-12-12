@@ -124,3 +124,42 @@ test("ids made seconds apart, and an opening line changed after posting: still t
   ])];
   assert.equal(numbersFromFiles(ours, files).get(1)?.impressions, 175);
 });
+
+// Dec 2026 (audit): a post can go up with the fellow's own line on top, or without its "In partnership with Studojo"
+// first line. The link's words then start with those, so the opening is matched against all three. Made-up people.
+import { openingWords, sameOpeningWords } from "./fellowship-files.ts";
+
+test("opening words: the text, the fellow's own line then the text, or the text without the partnership line", () => {
+  const body = "In partnership with Studojo\nI sent forty cold emails in one week and heard back from six of them.";
+  const own = "Honestly did not expect this";
+  const plain = `https://www.linkedin.com/posts/meera-t_in-partnership-with-studojo-i-sent-forty-share-${SHARE}-a1`;
+  const withLine = `https://www.linkedin.com/posts/meera-t_honestly-did-not-expect-this-in-partnership-share-${SHARE}-a1`;
+  const noPartner = `https://www.linkedin.com/posts/meera-t_i-sent-forty-cold-emails-in-one-week-share-${SHARE}-a1`;
+  assert.equal(sameOpening(body, plain), true, "as written");
+  assert.equal(sameOpening(body, withLine), false, "their line on top isn't in the text alone");
+  assert.equal(sameOpening(body, withLine, own), true, "their own line, then the text");
+  assert.equal(sameOpening(body, noPartner), true, "the partnership line left out");
+  assert.equal(sameOpening("  \n" + body, noPartner), true, "blank space before the partnership line");
+  assert.equal(sameOpening(body, `https://www.linkedin.com/posts/meera-t_i-sent-thirty-cold-emails-share-${SHARE}`), false, "other words still don't match");
+  assert.equal(openingWords("Plain text with no partnership line at all", "  ").length, 1, "a blank own line adds nothing");
+  assert.equal(openingWords(body, own).length, 3);
+  assert.equal(sameOpeningWords(null, openingWords(body)), false);
+
+  // As the page loads posts: own_line comes with each row.
+  const row = { id: 1, body, own_line: own, post_url: null, posted_at: new Date("2026-11-13T09:00:00Z"), status: "posted", impressions: null, metrics_at: null, analytics: null };
+  const file = { uploadedAt: "2026-11-15T12:00:00.000Z", periodStart: "2026-11-09", periodEnd: "2026-11-15", posts: [{ url: withLine, publishedOn: "2026-11-13", impressions: 321 }] };
+  assert.equal(postsWithFileNumbers([row], [file])[0].impressions, 321, "found by the fellow's own line");
+  assert.equal(postsWithFileNumbers([{ ...row, own_line: null }], [file])[0].impressions, null, "not without it");
+  assert.equal(numbersFromFiles([post(1, body, null, "2026-11-13T09:00:00Z")], [{ ...file, posts: [{ url: noPartner, publishedOn: "2026-11-13", impressions: 77 }] }]).get(1)?.impressions, 77);
+});
+
+test("forty files of a hundred posts against two hundred of ours: each post's words are worked out once", () => {
+  // Before Dec 2026 the words were split again for every pair: about 3 seconds for this, on every page load.
+  const ours = Array.from({ length: 200 }, (_, i) => post(i + 1, `Post number ${i} about a day at college and what it taught me. ${"More words here. ".repeat(20)}`, null, "2026-11-13T05:00:00Z"));
+  const files = Array.from({ length: 40 }, (_, w) => week("2026-11-09", "2026-11-15", Array.from({ length: 100 }, (_, j) => ({
+    url: `https://www.linkedin.com/posts/asha-k_words-that-match-none-of-ours-${j}-share-${SHARE + BigInt(w * 1000 + j) * (90_000n << 22n)}-x`, publishedOn: "2026-11-13", impressions: 10,
+  }))));
+  const t0 = performance.now();
+  assert.equal(numbersFromFiles(ours, files).size, 0);
+  assert.ok(performance.now() - t0 < 1000, `matched in ${Math.round(performance.now() - t0)} ms`);
+});
