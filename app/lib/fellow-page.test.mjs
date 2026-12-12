@@ -85,7 +85,7 @@ try {
   await addPost("aDone", 1, lastThu, "posted", { url: li("asha-done", 1), review: JSON.stringify({ note: SECRET }), insight: SECRET });
   await addPost("aTue", 1, tue, "ready");
   await addPost("aThu", 1, thu, "ready");
-  await addPost("aNext", 1, nextTue, "ready", { title: `NEXT-WEEK-${SECRET}` });
+  await addPost("aNext", 1, nextTue, "ready", { body: `NEXT-WEEK-${SECRET}` }); // its title shows in Coming up, never its text
   await addPost("kTue", 2, tue, "ready", { body: `KIRAN-BODY-${SECRET}` });
   await addPost("kPosted", 2, tue, "posted", { url: li("kiran", 2) });
   await setup.query(`INSERT INTO ugc_creator_drafts (creator_id, title, body, due_date) VALUES (1, $1, $1, $2)`, [SECRET, thu]);
@@ -125,6 +125,7 @@ try {
   assert.ok(!seen.includes("asha@example.com") && !seen.includes("+910000000001"), "no contact details");
   assert.ok(!seen.includes("Kiran") && !/cohort(Size|PostedThisWeek|Position|Feed)/.test(seen), "nothing about another fellow, even one who posted this week in the same cohort");
   assert.deepEqual(view.me.thisWeek.posts.map((p) => Number(p.id)), [ids.aTue, ids.aThu], "this week's posts only");
+  assert.deepEqual(view.me.comingUp.map((p) => Number(p.id)), [ids.aNext], "next week's post is under Coming up (the founder, 12 Dec 2026)");
   assert.deepEqual(view.me.history[0].missed.map((p) => Number(p.id)), [ids.aMissed], "last week's unposted post is offered late");
   assert.equal(view.me.course, "BBA, 3rd year");
 
