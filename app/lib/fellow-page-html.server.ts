@@ -9,7 +9,7 @@
 // You). Every tab gets the same shell with body[data-page] set; fellow.js draws it.
 
 /** Bump when anything in public/fellowship/ changes, so browsers fetch the new files. */
-export const ASSET_VERSION = "20261212a";
+export const ASSET_VERSION = "20261212b";
 
 export const PAGE_HEADERS: Record<string, string> = {
   "Content-Type": "text/html; charset=utf-8",

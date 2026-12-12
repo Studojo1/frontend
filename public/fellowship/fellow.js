@@ -667,7 +667,7 @@
   const PART_AT = 7500;
   const T = {
     promptIdx: 0, listening: false, spoke: false, typed: false, err: "", quietEnds: 0,
-    parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false,
+    parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false, saving: false,
     coachBusy: new Set(), coachErr: {}, coachOpen: new Set(), edit: null, open: new Set(),
   };
   let rec = null;
@@ -782,7 +782,7 @@
           <p class="err" id="talk-err" role="alert">${esc(T.err)}</p>
           ${(T.spoke || T.parts.saved) && !T.listening ? `<p class="names">Check the names of companies, colleges and people before you share. Speech to text often gets them wrong: tap the text to fix them.</p>` : ""}
           ${T.parts.saved ? `<p class="parts" role="status">${T.parts.saved === 1 ? "The first part of your story is saved." : `${T.parts.saved} parts of your story are saved.`}${T.listening ? " Keep talking." : " Share the rest when you're done."}</p>` : ""}
-          ${showBox ? `<button class="btn btn-primary btn-wide" type="button" data-act="story-save">${T.reply ? "Share answer" : "Share"}</button>` : ""}
+          ${showBox ? `<button class="btn btn-primary btn-wide" type="button" data-act="story-save"${T.saving ? " disabled" : ""}>${T.saving ? "Sharing" : T.reply ? "Share answer" : "Share"}</button>` : ""}
           <div class="row-links">
             ${speak && !T.typed && !T.listening && !text.trim() ? `<button class="btn btn-quiet" type="button" data-act="type">${ic("keyboard")}Type instead</button>` : ""}
             ${speak && T.typed ? `<button class="btn btn-quiet" type="button" data-act="talk-instead">${ic("talk")}Talk instead</button>` : ""}
@@ -1347,24 +1347,28 @@
       return;
     }
     if (act === "story-save") {
+      // One share at a time: anything that redraws the page meanwhile (the microphone stopping, a read-back arriving)
+      // draws this button disabled, so the same story can't be sent twice.
+      if (T.saving) return;
+      T.err = ""; T.leaveArmed = false;
       if (T.listening) stopListening();
       const box = $("#said"), text = box ? box.value.trim() : "";
       const prompt = T.parts.prompt || (T.reply ? T.reply.question : currentPrompt());
       const earlier = T.parts.saved + T.parts.waiting.length;
       if (text.length < 10 && !earlier) { T.err = text ? "Write a few more words first." : "Say or write a few words first."; drawTalk(true); focusEl("#said"); return; }
       const before = V.me.stories.length;
-      b.disabled = true;
+      b.disabled = true; T.saving = true;
       try {
         while (T.parts.waiting.length) {
           V = await call(Object.assign({ intent: "story", prompt, text: T.parts.waiting[0], spoken: true }, replyFields()));
           T.parts.waiting.shift(); T.parts.saved++;
         }
         if (text.length >= 10) V = await call(Object.assign({ intent: "story", prompt, text, spoken: T.spoke }, replyFields()));
-      } catch (e) { T.err = e.message; drawTalk(true); focusEl("#said"); return; }
+      } catch (e) { T.saving = false; T.err = e.message; drawTalk(true); focusEl("#said"); return; }
       const parts = T.parts.saved + (text.length >= 10 ? 1 : 0);
       const wanted = V.me.storiesWanted, now = V.me.stories.length;
       const joinedNow = now >= wanted && before < wanted;
-      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false });
+      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false, saving: false });
       drawTalk(false);
       toast(joinedNow ? `You're officially in the Studojo Growth Fellowship, ${V.me.first}. Your first posts arrive here once the team has written them.`
         : parts > 1 ? `Story shared in ${parts} parts. Thank you, ${V.me.first}.` : `Story shared. Thank you, ${V.me.first}.`);
