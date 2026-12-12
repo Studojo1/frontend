@@ -82,6 +82,56 @@ for (const img of ["export-1-impressions.png", "export-2-range.png", "export-3-e
 }
 assert.ok(existsSync(new URL("../../public/logo.png", import.meta.url)));
 
+// Talk (audit, 12 Dec 2026). The script's own text is checked here; each was also run in a browser.
+{
+  const body = (name) => {
+    const at = js.indexOf(`function ${name}(`);
+    assert.ok(at >= 0, `fellow.js has ${name}`);
+    return js.slice(at, js.indexOf("\n  }\n", at));
+  };
+  const act = (name) => {
+    const at = js.indexOf(`if (act === "${name}") {`);
+    assert.ok(at >= 0, `fellow.js handles ${name}`);
+    return js.slice(at, js.indexOf("\n    }\n", at));
+  };
+  // A long talk's part still saving when Share or Discard is tapped: Share waits for it, and a late result never
+  // lands on the next talk (each talk has its own parts object).
+  const part = body("savePart");
+  assert.match(part, /const parts = T\.parts;/, "a part remembers its own talk");
+  assert.match(part, /if \(T\.parts !== parts\) \{ call\(\)\.then/, "a late success isn't counted in the next talk, and the view is fetched fresh");
+  assert.match(part, /if \(T\.parts !== parts\) return; \/\/ discarded/, "a late failure never joins the next talk's waiting parts");
+  assert.match(part, /parts\.pending\.add\(job\)/);
+  const share = act("story-save");
+  assert.match(share, /while \(talk\.pending\.size\) await Promise\.all\(talk\.pending\);/, "Share waits for parts still saving");
+  assert.ok(share.indexOf("talk.pending.size) await") < share.indexOf("while (talk.waiting.length)"), "and only then sends the waiting ones");
+  // A typed story over 8,000 characters is shared in parts, same question and reply fields, read back together.
+  assert.match(share, /const cut = rest\.length > STORY_MAX \? partEnd\(rest\) : rest\.length;/);
+  assert.match(share, /text: rest\.slice\(0, cut\)\.trim\(\), spoken: T\.spoke \}, replyFields\(\)\)/);
+  assert.match(share, /const parts = talk\.saved;/, "every part is read back");
+  assert.match(js, /const PART_AT = 7500, STORY_MAX = 8000;/);
+  // "Another question" with a story in the box (or saved parts) warns first, as "Back to the questions" does.
+  const another = act("another");
+  assert.match(another, /if \(unsent && !T\.leaveArmed\) \{/);
+  assert.match(another, /T\.parts\.saved > 0/);
+  assert.ok(another.indexOf("T.leaveArmed = true") < another.indexOf("T.promptIdx = "), "the question only changes after the warning");
+  assert.ok(js.includes('${T.leaveArmed ? "Discard story" : "Another question"}'));
+  for (const a of ["another", "reply-cancel"]) assert.match(act(a), /if \(T\.saving\) return;/, `${a} waits for a share in progress`);
+  assert.match(act("reply-cancel"), /T\.parts\.pending\.size > 0/, "Discard answer counts a part still saving as unsent");
+  // A stopped microphone's late results are ignored.
+  assert.match(js, /r\.onresult = \(ev\) => \{\n(?:\s*\/\/.*\n)*\s*if \(rec !== r\) return;/);
+  assert.match(js, /r\.onerror = \(ev\) => \{\n\s*if \(rec !== r\) return;/);
+  // Background redraws keep a name being fixed and don't take the story box's focus.
+  assert.ok(js.includes('T.edit[t.id === "se-from" ? "from" : "to"] = t.value'), "a name being fixed is kept as it's typed");
+  const redraw = body("redrawTalkParts");
+  assert.match(redraw, /!typing\("se-from"\) && !typing\("se-to"\)\) renderTold\(\);/);
+  assert.match(redraw, /if \(!typing\("said"\)\) \{ drawTalk\(true\); return; \}/);
+}
+// A post marked posted without its link can get it later from any week: Numbers offers it on the row.
+assert.match(js, /const needsLink = \(p\) => /);
+assert.match(js, /needsLink\(p\) \? `\$\{main0\}<div class="item-more">.*data-act="add-link" data-id=/);
+assert.match(js, /const lp = b\.dataset\.id \? findPost\(b\.dataset\.id\) \|\| postedEarlier\(b\.dataset\.id\) : p;/);
+assert.match(js, /p = findPost\(SH\.id\) \|\| \(mode === "link" \? postedEarlier\(SH\.id\) : null\)/);
+
 // A certificate's public check page (Harsh, 3 Dec 2026): the same strict page, the name escaped, nothing else.
 {
   const { certificatePageHtml } = await import("./fellow-page-html.server.ts");

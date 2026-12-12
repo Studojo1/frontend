@@ -140,7 +140,10 @@
   const counted = () => weekPosts().filter((p) => !onHold(p));
   const postedCount = () => counted().filter((p) => p.status === "posted").length;
   const dueCount = () => V.me.thisWeek.due;
-  const weekDone = () => dueCount() > 0 && postedCount() >= dueCount();
+  // Whether this week counts toward the run and milestones, as the server counts weeks: by the week each post was
+  // first meant for (planned_due), so a post moved to another week neither completes this one nor holds it back.
+  // The posts shown (and dueCount) stay the ones due this week. An older server without the flag: by due date.
+  const weekDone = () => (typeof V.me.thisWeek.complete === "boolean" ? V.me.thisWeek.complete : dueCount() > 0 && postedCount() >= dueCount());
   const run = () => V.me.weeklyRun + (weekDone() ? 1 : 0);
   const doneWeeks = () => V.me.completedWeeks + (weekDone() ? 1 : 0);
   // The next post to put up; a personal one waiting on a Studojo post points to that post instead.
@@ -148,6 +151,10 @@
   // Posts from earlier weeks that never went up: they can still be posted and marked, late.
   const latePosts = () => V.me.history.flatMap((w) => w.missed || []).map((m) => Object.assign({ status: "ready", late: true }, m)).sort(byDate);
   const findPost = (id) => weekPosts().find((p) => p.id === id) || latePosts().find((p) => p.id === id) || null;
+  // Posts from earlier weeks that went up (numbers and link only; they don't open on Post).
+  const postedEarlier = (id) => V.me.history.flatMap((w) => w.posts).find((p) => p.id === id) || null;
+  // Marked posted without its link: the link can be added later, from any week ("url" is null, not missing).
+  const needsLink = (p) => !!p && p.status !== "ready" && !onHold(p) && "url" in p && !p.url;
   const hasPhoto = (p) => !!(p && p.photos && p.photos.length);
   const copiedHere = new Set(); // copied on this visit (the server keeps copiedAt for this week's posts)
   const isCopied = (p) => !!p.copiedAt || copiedHere.has(p.id);
@@ -186,6 +193,10 @@
     $("#xlsx").addEventListener("change", () => { const input = $("#xlsx"), f = input.files[0]; input.value = ""; uploadAnalytics(f); });
     main.removeAttribute("aria-busy");
     render();
+    // Post opened for an earlier week's post that went up without its link (Post shows only this week's): ask for it.
+    const want = PAGE === "post" ? new URLSearchParams(location.search).get("id") : null;
+    const earlier = want && !findPost(want) ? postedEarlier(want) : null;
+    if (needsLink(earlier)) openAsk(earlier, "link");
     newLook();
   }
 
@@ -597,7 +608,7 @@
       <h2 id="sheet-t">${mode === "link" ? "Add the link to your post" : "Did you post it?"}</h2>
       <p class="sheet-sub">${esc(dow(p.date))}'s post: ${esc(p.title)}</p>
       <label class="field-label" for="ask-url">Link to your post${need ? "" : ` <span class="opt">(optional)</span>`}</label>
-      <p id="ask-help">On LinkedIn, open your post, tap the three dots, then Copy link to post.${mode === "link" ? "" : need ? " With no photo added here, we need the link to see your post." : " You can add it later too."}</p>
+      <p id="ask-help">On LinkedIn, open your post, tap the three dots, then Copy link to post.${mode === "link" ? "" : need ? " With no photo added here, we need the link to see your post." : " You can add it later too, from Numbers."}</p>
       <input class="field" id="ask-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="linkedin.com/posts/..." aria-describedby="ask-help ask-err" data-autofocus>
       <p class="err" id="ask-err" role="alert"></p>
       <div class="actions">
@@ -606,7 +617,7 @@
       </div>`, { id: p.id, mode });
   }
   async function askYes(b) {
-    const p = findPost(SH.id), mode = SH.mode, raw = $("#ask-url").value.trim();
+    const mode = SH.mode, p = findPost(SH.id) || (mode === "link" ? postedEarlier(SH.id) : null), raw = $("#ask-url").value.trim();
     if (!p) { closeSheet(); return; }
     const bad = raw && !LINK_OK.test(raw) ? "That isn't a LinkedIn post link. It should start with linkedin.com/posts/ or linkedin.com/feed/update/"
       : !raw && mode === "link" ? "Paste the link to your post first."
@@ -616,10 +627,11 @@
     try { V = await call({ intent: "posted", postId: p.id, url: raw }); }
     catch (e) { b.disabled = false; sheetErr("ask-err", e.message, "ask-url"); return; }
     closeSheet();
-    drawPost();
+    render(); // Post, or Numbers when the link was added there
     if (mode === "link") { toast("Link saved."); return; }
     if (p.late) { toast("Marked as posted. Thank you."); return; }
-    toast(weekDone()
+    // "That's all" only when every post shown this week is up and the week counts (see weekDone).
+    toast(weekDone() && postedCount() >= dueCount()
       ? `${dueCount() === 1 ? "That's your post for this week." : `That's all ${dueCount()} posts this week.`} Your weekly run is now ${plural(run(), "week")}.`
       : `${dow(p.date)}'s post is marked as posted. That's ${postedCount()} of ${dueCount()} this week.`);
   }
@@ -664,10 +676,14 @@
   const canSpeak = () => !!(V && V.program.voice && SpeechRec);
   // A long talk is never cut off: near a story's 8,000-character limit the part so far is saved as its own story and
   // listening carries on into a new part. A part that can't be saved waits on the page and goes with the next Share.
-  const PART_AT = 7500;
+  // A typed story over the limit is shared in parts the same way (the server's STORY_MAX).
+  const PART_AT = 7500, STORY_MAX = 8000;
+  // One talk's parts. A new talk gets a new object, so a part's save that comes back after its talk was shared or
+  // discarded can tell (T.parts is no longer its own) and leaves the new talk alone. pending: saves still running.
+  const newParts = () => ({ saved: 0, waiting: [], pending: new Set(), prompt: null });
   const T = {
     promptIdx: 0, listening: false, spoke: false, typed: false, err: "", quietEnds: 0,
-    parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false, saving: false,
+    parts: newParts(), reply: null, talkAt: null, leaveArmed: false, saving: false,
     coachBusy: new Set(), coachErr: {}, coachOpen: new Set(), edit: null, open: new Set(),
   };
   let rec = null;
@@ -691,22 +707,29 @@
     if (r) { try { r.stop(); } catch (e) { /* already stopped */ } }
   }
   function savePart(text) {
-    if (!T.parts.prompt) T.parts.prompt = currentPrompt();
-    call(Object.assign({ intent: "story", prompt: T.parts.prompt, text, spoken: true }, replyFields())).then((v) => {
-      T.parts.saved++; V = v; drawTalk(true);
+    const parts = T.parts; // this talk's: Share waits for its pending saves
+    if (!parts.prompt) parts.prompt = T.reply ? T.reply.question : currentPrompt();
+    const job = call(Object.assign({ intent: "story", prompt: parts.prompt, text, spoken: true }, replyFields())).then((v) => {
+      // Its talk was discarded meanwhile: the part is saved, but it isn't counted in the next talk, and its view may be
+      // older than one since, so the page asks for a fresh one instead.
+      if (T.parts !== parts) { call().then((w) => { V = w; redrawTalkParts(); }, () => {}); return; }
+      parts.saved++; V = v; drawTalk(true);
     }, (e) => {
-      T.parts.waiting.push(text);
+      if (T.parts !== parts) return; // discarded with its talk: never joins the next talk's waiting parts
+      parts.waiting.push(text);
       stopListening();
-      T.err = `Part of your story isn't saved yet: ${e.message} It's kept on this page; tap Share to try again.`;
+      // While Share waits for it, Share sends it again itself.
+      if (!T.saving) T.err = `Part of your story isn't saved yet: ${e.message} It's kept on this page; tap Share to try again.`;
       drawTalk(true);
-    });
+    }).finally(() => parts.pending.delete(job));
+    parts.pending.add(job);
   }
-  // Where to end a part: the last sentence (or else word) that fits, so no part ever passes the limit.
+  // Where to end a part: the last sentence or line (or else word) that fits, so no part ever passes the limit.
   function partEnd(text) {
     const room = text.slice(0, PART_AT);
-    const sentence = Math.max(room.lastIndexOf(". "), room.lastIndexOf("? "), room.lastIndexOf("! "));
+    const sentence = Math.max(room.lastIndexOf(". "), room.lastIndexOf("? "), room.lastIndexOf("! "), room.lastIndexOf("\n"));
     if (sentence > PART_AT * 0.6) return sentence + 1;
-    const word = room.lastIndexOf(" ");
+    const word = Math.max(room.lastIndexOf(" "), room.lastIndexOf("\n"));
     return word > PART_AT * 0.6 ? word : PART_AT;
   }
   function startListening() {
@@ -716,6 +739,8 @@
     const r = new SpeechRec();
     r.lang = "en-IN"; r.continuous = true; r.interimResults = true;
     r.onresult = (ev) => {
+      // Stopped (or shared, or switched to typing): what the browser still sends never changes the box or saves a part.
+      if (rec !== r) return;
       let interim = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const t = ev.results[i][0].transcript;
@@ -731,6 +756,7 @@
       if ((heard + interim).trim()) { T.spoke = true; T.quietEnds = 0; gotWords = true; }
     };
     r.onerror = (ev) => {
+      if (rec !== r) return; // a microphone already stopped
       const why = {
         "not-allowed": "Allow the microphone in your browser to speak your story, or type it instead.",
         "service-not-allowed": "Speaking isn't allowed in this browser. Type your story instead.",
@@ -787,7 +813,7 @@
             ${speak && !T.typed && !T.listening && !text.trim() ? `<button class="btn btn-quiet" type="button" data-act="type">${ic("keyboard")}Type instead</button>` : ""}
             ${speak && T.typed ? `<button class="btn btn-quiet" type="button" data-act="talk-instead">${ic("talk")}Talk instead</button>` : ""}
             ${T.reply ? `<button class="btn btn-quiet" type="button" data-act="reply-cancel">${T.leaveArmed ? "Discard answer" : "Back to the questions"}</button>`
-              : `<button class="btn btn-quiet" type="button" data-act="another">Another question</button>`}
+              : `<button class="btn btn-quiet" type="button" data-act="another">${T.leaveArmed ? "Discard story" : "Another question"}</button>`}
           </div>
         </div>
         ${speak ? `<p class="small-print">Speaking uses your browser's speech service (Google on Chrome and Android, Apple on iPhone) to turn your voice into text. Check the text, then share it.</p>` : ""}
@@ -852,11 +878,17 @@
       redrawTalkParts();
     });
   }
-  // Feedback arriving never disturbs a story being typed or spoken: the box keeps its text.
+  // Feedback arriving never disturbs a story being typed or spoken: the box keeps its text. While they're typing in the
+  // story box only the feedback card is redrawn, and while they're fixing a name the sheet waits, so neither field
+  // loses its focus (or a phone its keyboard). The rest catches up on the next redraw.
   function redrawTalkParts() {
     if (PAGE !== "talk") return;
-    if (SH && SH.kind === "told") renderTold();
-    drawTalk(true);
+    const active = document.activeElement, typing = (id) => !!active && active.id === id;
+    if (SH && SH.kind === "told" && !typing("se-from") && !typing("se-to")) renderTold();
+    if (!typing("said")) { drawTalk(true); return; }
+    const old = $("#feedback"), html = feedbackCard();
+    if (old) old.outerHTML = html; // "" takes it away
+    else if (html) { const told = $('[data-act="told"]'); if (told) told.insertAdjacentHTML("beforebegin", html); }
   }
 
   // "What you've told us": every story they've shared, their own words and the read-backs of them only.
@@ -985,7 +1017,9 @@
       const sub = [when, m && m.reactions != null ? plural(m.reactions, "reaction") : "", m && m.comments != null ? plural(m.comments, "comment") : ""].filter(Boolean).join(" · ");
       const end = m ? nf(m.impressions) : p.editable ? "Add" : p.numbersDue ? `Due ${dmed(p.numbersDue)}` : "";
       const inner = `<span class="ic-bubble ${p.kind === "studojo" ? "blue" : ""}">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(sub)}</span></span><span class="item-end ${!m && p.editable ? "blue" : ""}">${esc(end)}</span>`;
-      return p.editable ? `<button class="item" type="button" data-act="numbers" data-id="${esc(p.id)}" aria-label="${esc(p.title)}: ${m ? `${nf(m.impressions)} impressions. Edit numbers` : "add your numbers"}">${inner}</button>` : `<div class="item">${inner}</div>`;
+      const main0 = p.editable ? `<button class="item" type="button" data-act="numbers" data-id="${esc(p.id)}" aria-label="${esc(p.title)}: ${m ? `${nf(m.impressions)} impressions. Edit numbers` : "add your numbers"}">${inner}</button>` : `<div class="item">${inner}</div>`;
+      // Marked posted without its link (from any week): its link can still be added, so Sunday's file finds its numbers.
+      return needsLink(p) ? `${main0}<div class="item-more"><div class="actions"><button class="btn btn-soft btn-sm" type="button" data-act="add-link" data-id="${esc(p.id)}" aria-label="Add the link to ${esc(p.title)}">${ic("link")}Add the link to your post</button></div></div>` : main0;
     };
     // A post from that week that never went up, as on the old page's activity: it opens on Post, where it can still be posted and marked.
     const missedRow = (p) => `<a class="item" href="${HREF.post}?id=${encodeURIComponent(p.id)}"><span class="ic-bubble warm">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(`${dshort(p.date)} ${dmed(p.date)} · Not marked as posted`)}</span></span>${ic("chev", "chev")}</a>`;
@@ -1232,7 +1266,12 @@
       return;
     }
     if (act === "posted") { if (p) openAsk(p, "mark"); return; }
-    if (act === "add-link") { if (p) openAsk(p, "link"); return; }
+    if (act === "add-link") {
+      // From Post (this post) or from a row in Numbers (any week's post marked without its link).
+      const lp = b.dataset.id ? findPost(b.dataset.id) || postedEarlier(b.dataset.id) : p;
+      if (needsLink(lp)) openAsk(lp, "link");
+      return;
+    }
     if (act === "ask-no") { const mode = SH && SH.mode; closeSheet(); if (mode !== "link") toast("No problem. It stays here until you post it."); return; }
     if (act === "ask-yes") { await askYes(b); return; }
     if (act === "line") { if (p) openLine(p); return; }
@@ -1276,7 +1315,7 @@
     }
     if (act === "numbers") {
       const id = b.dataset.id || (p && p.id);
-      const np = id && (findPost(id) || V.me.history.flatMap((w) => w.posts).find((x) => x.id === id));
+      const np = id && (findPost(id) || postedEarlier(id));
       if (np) openNumbers(np);
       return;
     }
@@ -1317,11 +1356,30 @@
     }
 
     // ---------- Talk
-    if (act === "another") { if (T.listening) stopListening(); T.promptIdx = (T.promptIdx + 1) % Math.max(1, V.me.storyPrompts.length); drawTalk(true); focusEl('[data-act="another"]'); return; }
+    if (act === "another") {
+      // A story in the box (or partly saved) answers this question, so it never moves to the next one: the first tap
+      // says so and keeps the question; a second tap discards it and moves on. As "Back to the questions" below.
+      if (T.saving) return;
+      const box = $("#said"), unsent = !!(box && box.value.trim()) || T.parts.saved > 0 || T.parts.waiting.length > 0 || T.parts.pending.size > 0;
+      if (unsent && !T.leaveArmed) {
+        if (T.listening) stopListening();
+        T.leaveArmed = true;
+        T.err = "Your story isn't shared yet. Tap Share to send it, or Discard story to get another question without it." + (T.parts.saved ? " The parts already saved stay saved." : "");
+        drawTalk(true); focusEl('[data-act="story-save"]');
+        return;
+      }
+      if (T.listening) stopListening();
+      Object.assign(T, { leaveArmed: false, err: "" });
+      if (unsent) Object.assign(T, { spoke: false, parts: newParts(), talkAt: null });
+      T.promptIdx = (T.promptIdx + 1) % Math.max(1, V.me.storyPrompts.length);
+      drawTalk(false); focusEl('[data-act="another"]');
+      return;
+    }
     if (act === "reply-cancel") {
       // An answer still in the box never carries over to the main question (Harshada, 10 Dec 2026: hers was shared as a
       // main story). The first tap says so; a second tap discards it.
-      const box = $("#said"), unsent = !!(box && box.value.trim()) || T.parts.waiting.length > 0;
+      if (T.saving) return;
+      const box = $("#said"), unsent = !!(box && box.value.trim()) || T.parts.saved > 0 || T.parts.waiting.length > 0 || T.parts.pending.size > 0;
       if (unsent && !T.leaveArmed) {
         T.leaveArmed = true;
         T.err = "Your answer isn't shared yet. Tap Share answer to send it, or Discard answer to leave without it.";
@@ -1329,7 +1387,7 @@
         return;
       }
       if (T.listening) stopListening();
-      Object.assign(T, { reply: null, leaveArmed: false, listening: false, spoke: false, typed: false, err: "", parts: { saved: 0, waiting: [], prompt: null }, talkAt: null });
+      Object.assign(T, { reply: null, leaveArmed: false, listening: false, spoke: false, typed: false, err: "", parts: newParts(), talkAt: null });
       drawTalk(false); focusEl('[data-act="another"]');
       return;
     }
@@ -1352,23 +1410,38 @@
       if (T.saving) return;
       T.err = ""; T.leaveArmed = false;
       if (T.listening) stopListening();
-      const box = $("#said"), text = box ? box.value.trim() : "";
-      const prompt = T.parts.prompt || (T.reply ? T.reply.question : currentPrompt());
-      const earlier = T.parts.saved + T.parts.waiting.length;
+      const box = $("#said"), text = box ? box.value.trim() : "", talk = T.parts;
+      // The question is fixed once sharing starts, so a retry sends the rest under the same one.
+      const prompt = talk.prompt || (talk.prompt = T.reply ? T.reply.question : currentPrompt());
+      const earlier = talk.saved + talk.waiting.length + talk.pending.size;
       if (text.length < 10 && !earlier) { T.err = text ? "Write a few more words first." : "Say or write a few words first."; drawTalk(true); focusEl("#said"); return; }
       const before = V.me.stories.length;
       b.disabled = true; T.saving = true;
+      let rest = text.length >= 10 ? text : "";
       try {
-        while (T.parts.waiting.length) {
-          V = await call(Object.assign({ intent: "story", prompt, text: T.parts.waiting[0], spoken: true }, replyFields()));
-          T.parts.waiting.shift(); T.parts.saved++;
+        // A part still being saved finishes first: saved, it's read back with the rest; failed, it's sent again below.
+        while (talk.pending.size) await Promise.all(talk.pending);
+        while (talk.waiting.length) {
+          V = await call(Object.assign({ intent: "story", prompt, text: talk.waiting[0], spoken: true }, replyFields()));
+          talk.waiting.shift(); talk.saved++;
         }
-        if (text.length >= 10) V = await call(Object.assign({ intent: "story", prompt, text, spoken: T.spoke }, replyFields()));
-      } catch (e) { T.saving = false; T.err = e.message; drawTalk(true); focusEl("#said"); return; }
-      const parts = T.parts.saved + (text.length >= 10 ? 1 : 0);
+        // Longer than one story can be (typed, or pasted): shared in parts like a long talk, under the same question
+        // and as the same answer, and read back together.
+        while (rest) {
+          const cut = rest.length > STORY_MAX ? partEnd(rest) : rest.length;
+          V = await call(Object.assign({ intent: "story", prompt, text: rest.slice(0, cut).trim(), spoken: T.spoke }, replyFields()));
+          talk.saved++; rest = rest.slice(cut).trim();
+        }
+      } catch (e) {
+        T.saving = false; T.err = e.message;
+        // The parts already saved leave the box, so trying again sends only the rest.
+        if (rest && rest !== text) { const ta = $("#said"); if (ta) ta.value = rest; }
+        drawTalk(true); focusEl("#said"); return;
+      }
+      const parts = talk.saved;
       const wanted = V.me.storiesWanted, now = V.me.stories.length;
       const joinedNow = now >= wanted && before < wanted;
-      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: { saved: 0, waiting: [], prompt: null }, reply: null, talkAt: null, leaveArmed: false, saving: false });
+      Object.assign(T, { listening: false, spoke: false, typed: false, err: "", promptIdx: 0, parts: newParts(), reply: null, talkAt: null, leaveArmed: false, saving: false });
       drawTalk(false);
       toast(joinedNow ? `You're officially in the Studojo Growth Fellowship, ${V.me.first}. Your first posts arrive here once the team has written them.`
         : parts > 1 ? `Story shared in ${parts} parts. Thank you, ${V.me.first}.` : `Story shared. Thank you, ${V.me.first}.`);
@@ -1421,11 +1494,13 @@
     const save = SAVE_FOR[t.id];
     if (save) { ev.preventDefault(); const sb = $(`[data-act="${save}"]`); if (sb && !sb.disabled) sb.click(); }
   });
-  // What they've typed survives a redraw: the photo search, and a field marked wrong is cleared once they type again.
+  // What they've typed survives a redraw: the photo search and a name being fixed, and a field marked wrong is cleared
+  // once they type again.
   document.addEventListener("input", (ev) => {
     const t = ev.target;
     if (!t) return;
     if (t.id === "stk-q" && UP.cur && UP.stock[UP.cur]) UP.stock[UP.cur].qDraft = t.value;
+    if ((t.id === "se-from" || t.id === "se-to") && T.edit) T.edit[t.id === "se-from" ? "from" : "to"] = t.value;
     if (t.getAttribute && t.getAttribute("aria-invalid") === "true") t.removeAttribute("aria-invalid");
   });
   let rz;

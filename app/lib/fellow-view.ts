@@ -508,7 +508,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     const ps = byWeek.get(w);
     return Boolean(ps && ps.length && ps.every(isPosted));
   };
-  // Both exclude this week: the page adds it once every post this week is up.
+  // Both exclude this week: the page adds it once it's complete (thisWeek.complete, on the same basis).
   let weeklyRun = 0;
   for (let w = addDays(thisWeek, -7); byWeek.has(w) && complete(w); w = addDays(w, -7)) weeklyRun++;
   const pastComplete = [...byWeek.keys()].filter((w) => w < thisWeek && complete(w)).sort();
@@ -613,7 +613,8 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
           .sort((a, b) => toMs(a.posted_at) - toMs(b.posted_at))
           .map((p) => {
             const v = postView(p);
-            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
+            // url: null when it was marked posted without its link, which can still be added (the page's Numbers).
+            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, url: v.url, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
           }),
       };
     });
@@ -686,8 +687,12 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
       milestones,
       thisWeek: {
         start: thisWeek,
+        // The posts due this week (what the page shows and counts down), by due date.
         due: thisWeekPosts.length,
         posted: thisWeekPosts.filter(isPosted).length,
+        // Whether this week counts toward the run and milestones, counted like every other week (by planned_due):
+        // the page adds it to weeklyRun and completedWeeks only when this is true.
+        complete: complete(thisWeek),
         posts: [...thisWeekPosts, ...onHold].sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id).map(postView),
       },
       history,

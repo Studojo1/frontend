@@ -308,3 +308,45 @@ console.log("fellow-view: moved posts ok");
   assert.match(pageJs, /return p && p\.waitsFor \? findPost\(p\.waitsFor\.id\) \|\| p : p;/);
 }
 console.log("fellow-view: Studojo first ok");
+
+// ---------------------------------------------------------------- this week, counted like every other week
+// The page adds this week to the run and milestones only when thisWeek.complete says so, which counts by the week
+// each post was first meant for (planned_due), as weeklyRun and completedWeeks do. thisWeek.due stays the posts due
+// this week, which the page shows and counts down.
+{
+  const upPosts = posts.map((p) => ([6, 7].includes(p.id) ? { ...p, status: "posted", posted_at: at("2026-10-29") } : p));
+  const allUp = buildFellowView({ ...input, posts: upPosts }, NOW);
+  assert.equal(allUp.me.thisWeek.complete, true, "every post this week is up: the week counts");
+  assert.equal(v.me.thisWeek.complete, false, "two still to go: it doesn't");
+  assert.equal(fresh.me.thisWeek.complete, false, "no posts this week: nothing to complete");
+  // A post first meant for this week, moved to next week: everything shown this week is up, but the week isn't
+  // complete (the server won't count it), so the page doesn't claim it.
+  const movedOut = buildFellowView({ ...input, posts: [...upPosts, post(30, "2026-11-05", "ready", { planned_due: "2026-10-31" })] }, NOW);
+  assert.equal(movedOut.me.thisWeek.due, 3, "the moved post isn't due this week");
+  assert.equal(movedOut.me.thisWeek.posted, 3);
+  assert.equal(movedOut.me.thisWeek.complete, false, "it still counts toward this week, so the week isn't complete");
+  // And the other way: a post moved in from last week isn't up, but this week's own posts are: this week counts
+  // (last week doesn't), though the page still shows the moved post as one to put up.
+  const movedIn = buildFellowView({ ...input, posts: [...upPosts, post(31, "2026-11-01", "ready", { planned_due: "2026-10-24" })] }, NOW);
+  assert.equal(movedIn.me.thisWeek.due, 4, "the moved post shows this week");
+  assert.equal(movedIn.me.thisWeek.posted, 3);
+  assert.equal(movedIn.me.thisWeek.complete, true, "this week's own posts are all up");
+  assert.equal(movedIn.me.weeklyRun, 0, "last week isn't complete until the moved post is up");
+  // The page reads the flag; without it (an older server) it falls back to the due-date count.
+  assert.match(pageJs, /const weekDone = \(\) => \(typeof V\.me\.thisWeek\.complete === "boolean" \? V\.me\.thisWeek\.complete : /);
+  assert.match(pageJs, /const run = \(\) => V\.me\.weeklyRun \+ \(weekDone\(\) \? 1 : 0\);/);
+  assert.match(pageJs, /const doneWeeks = \(\) => V\.me\.completedWeeks \+ \(weekDone\(\) \? 1 : 0\);/);
+}
+console.log("fellow-view: this week's basis ok");
+
+// ---------------------------------------------------------------- a link added later, from any week
+// A post marked posted without its link carries url: null in every week, so the page can offer to add it.
+{
+  const noLink = buildFellowView({ ...input, posts: posts.map((p) => (p.id === 2 ? { ...p, post_url: null } : p.id === 5 ? { ...p, post_url: null } : p)) }, NOW);
+  const earlier = noLink.me.history.flatMap((w) => w.posts);
+  assert.equal(earlier.find((p) => p.id === "2").url, null, "an earlier week's post without its link");
+  assert.equal(earlier.find((p) => p.id === "1").url, "https://www.linkedin.com/posts/x-1", "one with its link");
+  assert.equal(noLink.me.thisWeek.posts.find((p) => p.id === "5").url, null, "this week's, as before");
+  assert.ok(earlier.every((p) => "url" in p), "every posted post says whether it has its link");
+}
+console.log("fellow-view: links later ok");
