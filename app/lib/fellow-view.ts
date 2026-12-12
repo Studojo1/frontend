@@ -248,6 +248,15 @@ export function cleanPostUrl(raw: unknown): string | null {
   return `https://www.linkedin.com/${path}`;
 }
 
+/**
+ * One post's own link, with its LinkedIn id, tested on the link as cleanPostUrl leaves it (with %3A read as ":"):
+ * .../posts/<name>_<words>-activity-<id>-xxxx (or -share-, -ugcPost-), or .../feed/update/urn:li:activity:<id> (or
+ * share, ugcPost). A profile's posts page (linkedin.com/posts/<name>) has no id (Dec 2026). The same as the server's
+ * POST_LINK (fellow-page.server.ts postLinkOf) and the page's POST_LINK (public/fellowship/fellow.js): keep all three
+ * identical.
+ */
+export const LINKEDIN_POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
+
 /** A whole number from what a student typed ("1,240", " 85 "), or null. */
 export function wholeNumber(raw: unknown, max: number): number | null {
   if (typeof raw === "number") return Number.isInteger(raw) && raw >= 0 && raw <= max ? raw : null;
@@ -327,8 +336,44 @@ const MORE_PROMPTS = [
 ];
 export const STORY_PROMPTS = [...CORE_PROMPTS, ...MORE_PROMPTS];
 
-/** Stories a fellow is asked for before anything else on their page. */
+/** Stories a fellow is asked for before anything else on their page (counted as talks: talkCount). */
 export const STORIES_WANTED = 3;
+
+/** Parts of one talk saved this close together, with the same question, are one talk even before its read-back. */
+export const TALK_GAP_MS = 15 * 60_000;
+
+/**
+ * How many talks a fellow has shared: what counts toward joining, and the one count of stories the page shows (the
+ * founder, 12 Dec 2026). Main stories only: a follow-up answer belongs to the story it follows up. The parts of one
+ * long talk (saved as separate stories) count once: the parts its read-back lists (coach.parts), or, for parts with
+ * no read-back yet, consecutive stories with the same question saved within 15 minutes of each other.
+ */
+export function talkCount(stories: StoryRow[]): number {
+  const main = stories.filter((s) => !s.reply_to).sort((a, b) => toMs(a.created_at) - toMs(b.created_at) || a.id - b.id);
+  const ids = new Set(main.map((s) => s.id));
+  const talkOf = new Map<number, number>(); // story id -> the read-back's story id, for parts a read-back lists
+  for (const s of main) {
+    const parts = s.coach && typeof s.coach === "object" ? (s.coach as Record<string, unknown>).parts : null;
+    if (!Array.isArray(parts)) continue;
+    for (const id of [s.id, ...parts.map(Number)]) if (ids.has(id) && !talkOf.has(id)) talkOf.set(id, s.id);
+  }
+  const seen = new Set<number>();
+  let talks = 0;
+  main.forEach((s, i) => {
+    const t = talkOf.get(s.id);
+    if (t != null) {
+      if (!seen.has(t)) { seen.add(t); talks++; }
+      return;
+    }
+    const prev = main[i - 1];
+    const samePart = prev && !talkOf.has(prev.id) && prev.prompt === s.prompt && toMs(s.created_at) - toMs(prev.created_at) <= TALK_GAP_MS;
+    if (!samePart) talks++;
+  });
+  return talks;
+}
+
+/** How many posts after this week the page lists under Coming up. */
+export const COMING_UP_MAX = 10;
 
 /**
  * The prompts in the order to ask them: the basics this fellow hasn't answered, in order; then the
@@ -508,7 +553,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     const ps = byWeek.get(w);
     return Boolean(ps && ps.length && ps.every(isPosted));
   };
-  // Both exclude this week: the page adds it once every post this week is up.
+  // Both exclude this week: the page adds it once it's complete (thisWeek.complete, on the same basis).
   let weeklyRun = 0;
   for (let w = addDays(thisWeek, -7); byWeek.has(w) && complete(w); w = addDays(w, -7)) weeklyRun++;
   const pastComplete = [...byWeek.keys()].filter((w) => w < thisWeek && complete(w)).sort();
@@ -587,6 +632,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
     };
   };
 
+  const postedOrder = (p: FellowPostRow) => { const ms = toMs(p.posted_at); return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER; };
   const thisWeekPosts = posts.filter((p) => dueWeek(p) === thisWeek).sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id);
   const history = [...byWeek.keys()]
     .filter((w) => w < thisWeek)
@@ -599,7 +645,7 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
         complete: complete(w),
         due: ps.length,
         // Posts that week that never went up: they can still be marked posted, late. One that moved up to this
-        // week or later shows there instead.
+        // week or later can be posted there instead, so it's under moved.
         missed: ps
           .filter((p) => !isPosted(p) && dueWeek(p) < thisWeek)
           .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
@@ -608,14 +654,38 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
             return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, body: v.body, ownLine: v.ownLine,
               photoIdea: v.photoIdea, photos: v.photos, photoHelp: v.photoHelp, yourVersion: v.yourVersion, versionReply: v.versionReply, waitsFor: v.waitsFor };
           }),
+        // Posts planned for that week that haven't gone up and have moved to this week or later (the queue moves a
+        // missed post to the next free day): listed in their first week too, so a week's count (due) and its rows
+        // (missed, moved and posts) always agree. date is the day it's due now.
+        moved: ps
+          .filter((p) => !isPosted(p) && dueWeek(p) >= thisWeek)
+          .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
+          .map((p) => {
+            const date = dayOf(p.due_date);
+            return { id: String(p.id), day: dowShort(date), date, title: p.title, kind: p.kind === "studojo" ? "studojo" : "personal" };
+          }),
+        // Every posted one, in the order they went up (one marked posted with no time, last).
         posts: ps
-          .filter((p) => isPosted(p) && Number.isFinite(toMs(p.posted_at)))
-          .sort((a, b) => toMs(a.posted_at) - toMs(b.posted_at))
+          .filter(isPosted)
+          .sort((a, b) => postedOrder(a) - postedOrder(b) || a.id - b.id)
           .map((p) => {
             const v = postView(p);
-            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
+            // url: null when it was marked posted without its link, which can still be added (the page's Numbers).
+            return { id: v.id, day: v.day, date: v.date, title: v.title, kind: v.kind, postedAt: v.postedAt, url: p.post_url ?? null, metrics: v.metrics, numbersDue: v.numbersDue, analyticsAt: v.analyticsAt };
           }),
       };
+    });
+
+  // Coming up (the founder, 12 Dec 2026): the next ready posts after this week, read-only on Post. A missed post moves
+  // to the next free day, and fellows thought it had vanished when it moved past this week. Day and title only: each
+  // is posted in its own week.
+  const comingUp = posts
+    .filter((p) => p.status === "ready" && dueWeek(p) > thisWeek)
+    .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id)
+    .slice(0, COMING_UP_MAX)
+    .map((p) => {
+      const date = dayOf(p.due_date);
+      return { id: String(p.id), day: dowShort(date), date, title: p.title, kind: p.kind === "studojo" ? "studojo" : "personal" };
     });
 
   // Connections: the count at joining (if they gave one), then each update (one a day, the last that day).
@@ -686,13 +756,20 @@ export function buildFellowView(input: FellowInput, nowMs: number = Date.now()) 
       milestones,
       thisWeek: {
         start: thisWeek,
+        // The posts due this week (what the page shows and counts down), by due date.
         due: thisWeekPosts.length,
         posted: thisWeekPosts.filter(isPosted).length,
+        // Whether this week counts toward the run and milestones, counted like every other week (by planned_due):
+        // the page adds it to weeklyRun and completedWeeks only when this is true.
+        complete: complete(thisWeek),
         posts: [...thisWeekPosts, ...onHold].sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.id - b.id).map(postView),
       },
       history,
+      comingUp,
       storyPrompts: promptOrder(input.stories.map((s) => s.prompt), today),
       storiesWanted: STORIES_WANTED,
+      // Talks shared, toward storiesWanted: the page shows this one number wherever it counts stories.
+      talks: talkCount(input.stories),
       stories: storyViews(input.stories, nowMs),
       analytics: analyticsView(input.analytics),
     },

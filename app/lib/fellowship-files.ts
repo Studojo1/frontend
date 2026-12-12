@@ -12,7 +12,8 @@
 
 export interface FilePost { url: string | null; publishedOn: string | null; impressions: number | null }
 export interface FileWeek { uploadedAt: string; periodStart: string | null; periodEnd: string | null; posts: FilePost[] }
-export interface OurPost { id: number; body: string; url: string | null; postedAt: string | null; status: string }
+/** ownLine: the line the fellow added to the top of the post (ugc_creator_posts.own_line), if any. */
+export interface OurPost { id: number; body: string; url: string | null; postedAt: string | null; status: string; ownLine?: string | null }
 export interface FileNumbers { impressions: number; uploadedAt: string; periodEnd: string | null; url: string | null }
 
 const LINKEDIN_ID = /(?:activity|share|ugcPost)[:-](\d{15,22})/i;
@@ -45,12 +46,32 @@ export function linkWords(url: string | null | undefined): string[] | null {
 }
 /** At least this many opening words must agree (as many as both have, LinkedIn cuts long openings short). */
 export const MIN_WORDS = 5;
-export function sameOpening(body: string, url: string | null | undefined): boolean {
-  const lw = linkWords(url);
+const PARTNERSHIP_LINE = /^in partnership with studojo/i;
+/**
+ * What a post can open with on LinkedIn, as words: its text as we wrote it; the fellow's own line, then the text
+ * (the page offers a line of their own to put first); and the text without a first line "In partnership with
+ * Studojo..." (fellows who leave that line out). Dec 2026: only the text itself was tried, so a post that went up
+ * with the fellow's line on top, or without the partnership line, never matched its file.
+ */
+export function openingWords(body: string, ownLine?: string | null): string[][] {
+  const out = [wordsOf(body)];
+  if (ownLine && ownLine.trim()) out.push(wordsOf(`${ownLine} ${body}`));
+  const lines = body.replace(/^\s+/, "").split("\n");
+  if (PARTNERSHIP_LINE.test(lines[0])) out.push(wordsOf(lines.slice(1).join("\n")));
+  return out;
+}
+/** Whether the link's words agree with the start of one of the openings (words from linkWords and openingWords). */
+export function sameOpeningWords(lw: string[] | null, openings: string[][]): boolean {
   if (!lw) return false;
-  const bw = wordsOf(body);
-  const k = Math.min(lw.length, bw.length);
-  return k >= MIN_WORDS && lw.slice(0, k).every((w, i) => w === bw[i]);
+  return openings.some((bw) => {
+    const k = Math.min(lw.length, bw.length);
+    if (k < MIN_WORDS) return false;
+    for (let i = 0; i < k; i++) if (lw[i] !== bw[i]) return false;
+    return true;
+  });
+}
+export function sameOpening(body: string, url: string | null | undefined, ownLine?: string | null): boolean {
+  return sameOpeningWords(linkWords(url), openingWords(body, ownLine));
 }
 
 const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)) : null);
@@ -64,6 +85,8 @@ const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-CA", { ti
 export function numbersFromFiles(posts: OurPost[], weeks: FileWeek[]): Map<number, FileNumbers> {
   const posted = posts.filter((p) => p.status === "posted");
   const ids = new Map(posted.map((p) => [p.id, linkedInId(p.url)] as const));
+  // Each post's openings are worked out once, not once for every post in every file.
+  const openings = new Map(posted.map((p) => [p.id, openingWords(p.body, p.ownLine)] as const));
   const out = new Map<number, FileNumbers>();
   for (const w of weeks) {
     if (!w.periodStart) continue;
@@ -73,7 +96,10 @@ export function numbersFromFiles(posts: OurPost[], weeks: FileWeek[]): Map<numbe
       // The same id first, then an id made moments apart (activity and share), then the opening words.
       let match = xid == null ? [] : posted.filter((p) => ids.get(p.id) === xid);
       if (!match.length) match = posted.filter((p) => sameLinkedInPost(ids.get(p.id) ?? null, xid));
-      if (!match.length) match = posted.filter((p) => sameOpening(p.body, x.url));
+      if (!match.length) {
+        const lw = linkWords(x.url);
+        match = lw ? posted.filter((p) => sameOpeningWords(lw, openings.get(p.id)!)) : [];
+      }
       if (match.length !== 1) continue;
       const p = match[0];
       const published = x.publishedOn ?? day(p.postedAt);
@@ -101,7 +127,7 @@ export function fileWeekOf(row: { uploaded_at: unknown; period_start: unknown; p
   };
 }
 
-interface PostRowLike { id: number; body: string; post_url: string | null; posted_at: string | Date | null; status: string; impressions: number | null; metrics_at: string | Date | null; analytics?: unknown }
+interface PostRowLike { id: number; body: string; own_line?: string | null; post_url: string | null; posted_at: string | Date | null; status: string; impressions: number | null; metrics_at: string | Date | null; analytics?: unknown }
 /**
  * A fellow's posts with the impressions their LinkedIn files have for them, where those are higher than what is
  * saved on the post (typed in, or saved by an upload). As the admin counts them: the higher number wins.
@@ -109,7 +135,7 @@ interface PostRowLike { id: number; body: string; post_url: string | null; poste
 export function postsWithFileNumbers<T extends PostRowLike>(posts: T[], weeks: FileWeek[]): T[] {
   if (!weeks.length) return posts;
   const iso = (v: string | Date | null) => (v == null ? null : v instanceof Date ? v.toISOString() : v);
-  const found = numbersFromFiles(posts.map((p) => ({ id: p.id, body: p.body ?? "", url: p.post_url, postedAt: iso(p.posted_at), status: p.status })), weeks);
+  const found = numbersFromFiles(posts.map((p) => ({ id: p.id, body: p.body ?? "", ownLine: p.own_line ?? null, url: p.post_url, postedAt: iso(p.posted_at), status: p.status })), weeks);
   return posts.map((p) => {
     const n = found.get(p.id);
     if (!n || (p.impressions != null && p.metrics_at != null && p.impressions >= n.impressions)) return p;

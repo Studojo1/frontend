@@ -7,10 +7,13 @@ import {
   buildFellowView,
   cleanPostUrl,
   LINKEDIN_POST,
+  LINKEDIN_POST_LINK,
   normaliseSlug,
   promptOrder,
   STORY_PROMPTS,
   STORIES_WANTED,
+  talkCount,
+  COMING_UP_MAX,
   toMs,
   istDate,
   weekOf,
@@ -308,3 +311,154 @@ console.log("fellow-view: moved posts ok");
   assert.match(pageJs, /return p && p\.waitsFor \? findPost\(p\.waitsFor\.id\) \|\| p : p;/);
 }
 console.log("fellow-view: Studojo first ok");
+
+// ---------------------------------------------------------------- this week, counted like every other week
+// The page adds this week to the run and milestones only when thisWeek.complete says so, which counts by the week
+// each post was first meant for (planned_due), as weeklyRun and completedWeeks do. thisWeek.due stays the posts due
+// this week, which the page shows and counts down.
+{
+  const upPosts = posts.map((p) => ([6, 7].includes(p.id) ? { ...p, status: "posted", posted_at: at("2026-10-29") } : p));
+  const allUp = buildFellowView({ ...input, posts: upPosts }, NOW);
+  assert.equal(allUp.me.thisWeek.complete, true, "every post this week is up: the week counts");
+  assert.equal(v.me.thisWeek.complete, false, "two still to go: it doesn't");
+  assert.equal(fresh.me.thisWeek.complete, false, "no posts this week: nothing to complete");
+  // A post first meant for this week, moved to next week: everything shown this week is up, but the week isn't
+  // complete (the server won't count it), so the page doesn't claim it.
+  const movedOut = buildFellowView({ ...input, posts: [...upPosts, post(30, "2026-11-05", "ready", { planned_due: "2026-10-31" })] }, NOW);
+  assert.equal(movedOut.me.thisWeek.due, 3, "the moved post isn't due this week");
+  assert.equal(movedOut.me.thisWeek.posted, 3);
+  assert.equal(movedOut.me.thisWeek.complete, false, "it still counts toward this week, so the week isn't complete");
+  // And the other way: a post moved in from last week isn't up, but this week's own posts are: this week counts
+  // (last week doesn't), though the page still shows the moved post as one to put up.
+  const movedIn = buildFellowView({ ...input, posts: [...upPosts, post(31, "2026-11-01", "ready", { planned_due: "2026-10-24" })] }, NOW);
+  assert.equal(movedIn.me.thisWeek.due, 4, "the moved post shows this week");
+  assert.equal(movedIn.me.thisWeek.posted, 3);
+  assert.equal(movedIn.me.thisWeek.complete, true, "this week's own posts are all up");
+  assert.equal(movedIn.me.weeklyRun, 0, "last week isn't complete until the moved post is up");
+  // The page reads the flag; without it (an older server) it falls back to the due-date count.
+  assert.match(pageJs, /const weekDone = \(\) => \(typeof V\.me\.thisWeek\.complete === "boolean" \? V\.me\.thisWeek\.complete : /);
+  assert.match(pageJs, /const run = \(\) => V\.me\.weeklyRun \+ \(weekDone\(\) \? 1 : 0\);/);
+  assert.match(pageJs, /const doneWeeks = \(\) => V\.me\.completedWeeks \+ \(weekDone\(\) \? 1 : 0\);/);
+}
+console.log("fellow-view: this week's basis ok");
+
+// ---------------------------------------------------------------- a link added later, from any week
+// A post marked posted without its link carries url: null in every week, so the page can offer to add it.
+{
+  const noLink = buildFellowView({ ...input, posts: posts.map((p) => (p.id === 2 ? { ...p, post_url: null } : p.id === 5 ? { ...p, post_url: null } : p)) }, NOW);
+  const earlier = noLink.me.history.flatMap((w) => w.posts);
+  assert.equal(earlier.find((p) => p.id === "2").url, null, "an earlier week's post without its link");
+  assert.equal(earlier.find((p) => p.id === "1").url, "https://www.linkedin.com/posts/x-1", "one with its link");
+  assert.equal(noLink.me.thisWeek.posts.find((p) => p.id === "5").url, null, "this week's, as before");
+  assert.ok(earlier.every((p) => "url" in p), "every posted post says whether it has its link");
+}
+console.log("fellow-view: links later ok");
+
+// ---------------------------------------------------------------- joining counts talks (the founder, 12 Dec 2026)
+// Main stories only, and the parts of one long talk once: the parts its read-back lists, or, before a read-back,
+// consecutive stories with the same question saved within 15 minutes of each other.
+{
+  const A = "Something that happened this week that taught you something", B = "A person who opened a door for you";
+  const st = (id, prompt, time, extra = {}) => ({ id, prompt, text: `Made-up story ${id}`, spoken: true, created_at: `2026-10-30 ${time}:00+05:30`, ...extra });
+  assert.equal(talkCount([]), 0);
+  assert.equal(talkCount([st(1, A, "10:00")]), 1, "one story, one talk");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:09")]), 1, "two parts of one talk, no read-back yet: once");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:09"), st(3, A, "10:20")]), 1, "three parts, each within 15 minutes of the last");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:16")]), 2, "the same question more than 15 minutes later: two talks");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, B, "10:05")]), 2, "a different question: two talks");
+  assert.equal(talkCount([st(1, A, "10:00"), st(2, A, "10:40", { coach: { heard: ["x"], next: [], parts: [1, 2] } })]), 1, "the read-back lists both parts: once, however far apart");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { heard: ["x"], next: [], parts: [1] } }), st(2, A, "10:05")]), 2, "a talk read back on its own, then a new one: two");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { pending: true, at: "2026-10-30T04:31:00Z" } }), st(2, A, "10:05")]), 1, "a read-back still pending lists no parts: by time");
+  assert.equal(talkCount([st(1, A, "10:00", { coach: { heard: ["x"], next: ["Who?"], parts: [1] } }), st(2, "Who?", "10:05", { reply_to: 1 }), st(3, "Who?", "10:07", { reply_to: 1 })]), 1, "follow-up answers don't count");
+  assert.equal(talkCount([st(2, A, "10:09"), st(1, A, "10:00"), st(3, B, "11:00")]), 2, "in any order (the view gets them newest first)");
+  // The view sends it, and the page shows it everywhere it counts stories, joining included.
+  const tv = buildFellowView({ ...input, stories: [st(1, A, "10:00"), st(2, A, "10:05"), st(3, B, "11:00"), st(4, "Why?", "11:30", { reply_to: 3 })] }, NOW);
+  assert.equal(tv.me.stories.length, 4, "every story is still listed");
+  assert.equal(tv.me.talks, 2, "but two talks count toward joining");
+  assert.match(pageJs, /const talks = \(\) => \(typeof V\.me\.talks === "number" \? V\.me\.talks : V\.me\.stories\.length\);/);
+  assert.match(pageJs, /const asking = \(\) => talks\(\) < V\.me\.storiesWanted;/);
+  assert.match(pageJs, /Finish joining · \$\{nf\(talks\(\)\)\} of/);
+  assert.match(pageJs, /const wanted = V\.me\.storiesWanted, now = talks\(\);/);
+  assert.ok(!/stories\.length (?:<|>=) /.test(pageJs) && !/nf\(M\.stories\.length\)/.test(pageJs), "no count of saved stories stands in for talks");
+}
+console.log("fellow-view: talks ok");
+
+// ---------------------------------------------------------------- Coming up (the founder, 12 Dec 2026)
+// The next ready posts after this week, read-only on Post: day, date, title and kind, never the text.
+{
+  const later = [
+    post(40, "2026-11-12", "ready", { kind: "studojo", body: SECRET }),
+    post(41, "2026-11-05", "ready", { planned_due: "2026-10-22" }), // a missed post moved up the calendar
+    post(42, "2026-11-05", "posted"), // already up (posted early by the team): not coming up
+    post(43, "2026-11-06", "blocked"),
+    post(44, "2026-11-07", "draft", { title: SECRET }),
+    ...Array.from({ length: 12 }, (_, i) => post(50 + i, `2026-12-${String(i + 1).padStart(2, "0")}`, "ready")),
+  ];
+  const cv = buildFellowView({ ...input, posts: [...posts, ...later] }, NOW);
+  assert.equal(cv.me.comingUp.length, COMING_UP_MAX, "at most ten");
+  assert.deepEqual(cv.me.comingUp.slice(0, 3).map((p) => [p.id, p.day, p.date, p.kind]), [["41", "Thu", "2026-11-05", "personal"], ["40", "Thu", "2026-11-12", "studojo"], ["50", "Tue", "2026-12-01", "personal"]], "by date, after this week only");
+  assert.ok(!cv.me.comingUp.some((p) => ["7", "42", "43", "44"].includes(p.id)), "not this week's, posted, held or draft posts");
+  assert.deepEqual(Object.keys(cv.me.comingUp[0]).sort(), ["date", "day", "id", "kind", "title"], "no text, photos or links");
+  assert.ok(!JSON.stringify(cv.me.comingUp).includes(SECRET));
+  assert.deepEqual(v.me.comingUp, [], "nothing after this week: an empty list");
+  // The page lists them on Post, read-only: no buttons or links on those rows.
+  const card = /function comingUpCard\(\) \{[\s\S]*?\n  \}\n/.exec(pageJs)?.[0] ?? "";
+  assert.ok(card.includes("Coming up") && card.includes("Missed posts move to the next free day, so nothing is lost."));
+  assert.ok(!/data-(?:act|pick)|<a |<button/.test(card), "read-only: nothing to tap");
+  assert.ok(pageJs.includes("They'll show up here as soon as they're ready.\"}</p></div>${later}</div>`"), "shown when there's no post this week");
+  assert.ok(pageJs.includes("We'll let you know when it's back.</p></div>\n      </div>${later}</div>`"), "under a held post");
+  assert.ok(pageJs.includes('${later ? `<div class="stack">${later}</div>` : ""}'), "under this week's post");
+}
+console.log("fellow-view: coming up ok");
+
+// ---------------------------------------------------------------- every earlier week lists what it counts
+// A fellow (12 Dec 2026) saw "3 of 4 posted" with three posts listed, and weeks of "0 of 2" with nothing: the queue
+// had moved their unposted posts to later days, so their first weeks counted them (planned_due) but didn't list them.
+// Every post planned in a week is now one of its rows: missed (still postable late), moved (due later now) or posted.
+{
+  const rowsAgree = (view) => view.me.history.every((w) => w.due === w.missed.length + w.moved.length + w.posts.length);
+  const mv = buildFellowView({ ...input, posts: [
+    ...posts,
+    post(60, "2026-11-02", "ready", { planned_due: "2026-10-24" }), // moved to this week
+    post(61, "2026-11-12", "ready", { planned_due: "2026-10-22" }), // moved past this week
+    post(62, "2026-10-27", "ready", { planned_due: "2026-10-22" }), // moved, but still before this week: missed
+    post(63, "2026-11-19", "ready", { planned_due: "2026-10-15" }), // a whole earlier week moved on
+    post(64, "2026-10-16", "posted", { posted_at: null }), // marked posted with no time
+  ] }, NOW);
+  const wk = (w) => mv.me.history.find((h) => h.week === w);
+  assert.ok(rowsAgree(mv), "every earlier week lists as many posts as it counts");
+  assert.ok(rowsAgree(v) && rowsAgree(missed) && rowsAgree(late), "in the other views too");
+  assert.deepEqual([wk("2026-10-21").due, wk("2026-10-21").posts.length, wk("2026-10-21").missed.map((p) => p.id), wk("2026-10-21").moved.map((p) => [p.id, p.day, p.date])],
+    [5, 2, ["62"], [["60", "Mon", "2026-11-02"], ["61", "Thu", "2026-11-12"]]], "two posted, one missed, two moved (with the day each is due now)");
+  assert.deepEqual(wk("2026-10-14").moved.map((p) => p.id), ["63"]);
+  assert.ok(wk("2026-10-14").posts.some((p) => p.id === "64" && p.postedAt === null), "a post marked posted with no time is still listed");
+  assert.ok(!mv.me.history.some((w) => w.moved.some((p) => "body" in p)), "a moved row carries no text");
+  assert.ok(mv.me.thisWeek.posts.some((p) => p.id === "60") && mv.me.comingUp.some((p) => p.id === "61"), "and each still shows where it's due now");
+  assert.ok(!mv.me.history.some((w) => w.missed.some((p) => ["60", "61", "63"].includes(p.id))), "a moved post isn't offered as a late one");
+  // The page lists them: this week's opens on Post, a later one just shows its new day.
+  assert.ok(pageJs.includes("Not posted yet · moved to ${dshort(p.date)} ${dmed(p.date)}"));
+  assert.match(pageJs, /\(wk\.missed \|\| \[\]\)\.map\(missedRow\)\.join\(""\) \+ \(wk\.moved \|\| \[\]\)\.map\(movedRow\)\.join\(""\) \+ wk\.posts\.map\(row\)\.join\(""\)/);
+  assert.match(pageJs, /return findPost\(p\.id\) \? `<a class="item" href="\$\{HREF\.post\}\?id=/);
+}
+console.log("fellow-view: earlier weeks list what they count ok");
+
+// ---------------------------------------------------------------- a post's own link, checked before it's sent
+// The server takes only one post's own link, with its id (fellow-page.server.ts postLinkOf: cleanPostUrl, then
+// POST_LINK). The page checks the same, so a fellow pasting their profile's posts page hears it at once.
+{
+  const grab = (name) => new RegExp(`const ${name} = (.+);\n`).exec(pageJs)?.[1];
+  assert.equal(grab("POST_LINK"), `/${LINKEDIN_POST_LINK.source}/i`, "fellow.js POST_LINK matches LINKEDIN_POST_LINK");
+  const pageOk = new Function(`const LINK_OK = ${grab("LINK_OK")}; const POST_LINK = ${grab("POST_LINK")}; const cleanLink = ${grab("cleanLink")}; return ${grab("postLinkOk")};`)();
+  const serverOk = (raw) => { const u = cleanPostUrl(raw)?.replace(/%3A/gi, ":"); return !!u && LINKEDIN_POST_LINK.test(u); };
+  const pid = (n) => (7254000000000000000n + BigInt(n) * (1_000_000n << 22n)).toString();
+  const good = [`https://www.linkedin.com/posts/asha-x-activity-${pid(50)}-AbCd`, `https://www.linkedin.com/posts/asha-k_my-first-week-share-${pid(51)}-Zx_9/`,
+    `https://in.linkedin.com/posts/asha-k_words-ugcPost-${pid(52)}-a1?utm_source=x`, `https://www.linkedin.com/feed/update/urn:li:activity:${pid(53)}/`,
+    `linkedin.com/feed/update/urn%3Ali%3Ashare%3A${pid(54)}`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(55)}`, `www.linkedin.com/posts/asha-k_words-activity-${pid(58)}-x#top`];
+  const bad = ["https://www.linkedin.com/posts/asha-testfellow", "https://www.linkedin.com/posts/asha-testfellow/", "https://www.linkedin.com/posts/asha-k_words-activity-123-x",
+    "https://www.linkedin.com/feed/update/urn:li:activity:12345", "https://www.linkedin.com/in/asha-testfellow", "https://www.linkedin.com/feed/", `https://example.com/posts/x-activity-${pid(56)}`,
+    `https://www.linkedin.com/posts/asha-k_words-activity-${pid(57)}/comments/1`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(59)}9999999`];
+  for (const x of good) assert.ok(pageOk(x) && serverOk(x), `a post's own link: ${x}`);
+  for (const x of bad) assert.ok(!pageOk(x) && !serverOk(x), `not one post's link: ${x}`);
+  assert.ok(pageJs.includes('raw && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."'), "the page says so before sending");
+}
+console.log("fellow-view: post links ok");

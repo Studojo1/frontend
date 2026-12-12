@@ -15,10 +15,11 @@ import type { Readable } from "node:stream";
  * case or spacing. A file with no impressions anywhere in it isn't one of these exports and is refused.
  *
  * Dates like 11/3/2026 could be read month first or day first. The file decides: a date with a part over
- * 12 settles it, and failing that, the reading whose latest date is nearest the day the file came in.
+ * 12 settles it, and failing that, the reading that makes a sensible period (see slashOrder).
  *
  * An .xlsx is a zip, so a small upload can unpack to something huge: only the sheets and their shared
- * text are unpacked, each one stops at PART_MAX, and all of them together at TOTAL_MAX.
+ * text are unpacked, each one stops at PART_MAX, and all of them together at TOTAL_MAX. The XML is then
+ * read in one pass, within limits and a time budget (see "the sheets, as rows of cells").
  */
 
 export const MAX_ANALYTICS_BYTES = 5 * 1024 * 1024;
@@ -77,55 +78,154 @@ function unpack(file: JSZip.JSZipObject, budget: { left: number }): Promise<stri
 }
 
 // ---------------------------------------------------------------- the sheets, as rows of cells
+// The XML is read by plain index scanning, never by a pattern that can backtrack: with patterns like
+// /<row\b[^>]*?>([\s\S]*?)<\/row>/g, every tag left open made the reader go over the rest of the file again,
+// so a 22 KB upload of unclosed tags (16 MB unpacked) held the server for hours (audit, Dec 2026). Here every
+// character is looked at a fixed number of times, reading stops at the limits below (far above anything in
+// LinkedIn's export: a few sheets of a few hundred rows of a few cells), and a read that still runs past
+// PARSE_MS is refused as not an export.
 
 type Cell = string | number;
 type Row = { n: number; cells: { col: number; v: Cell }[] };
 
+const ROWS_MAX = 5000; // rows read in one sheet
+const CELLS_PER_ROW = 64; // cells read in one row
+const CELLS_MAX = 20_000; // cells read in the whole workbook
+const STRINGS_MAX = 50_000; // shared strings read
+const TEXT_MAX = 1000; // characters kept of one cell's text
+const RUNS_MAX = 1000; // runs of text joined into one string
+const ATTRS_MAX = 256; // characters of a tag's attributes looked at
+const POST_LISTS_MAX = 8; // Post URL lists side by side in one table
+const SAMPLES_MAX = 5000; // dates looked at to tell month first from day first
+export const PARSE_MS = 3000;
+
+/** The time a read may take once the file is unpacked; past it, the file is refused like any other non-export. */
+class Budget {
+  private n = 0;
+  constructor(private readonly until: number) {}
+  check() {
+    if (performance.now() > this.until) throw new AnalyticsFileError(NOT_AN_EXPORT);
+  }
+  tick() {
+    if ((++this.n & 255) === 0) this.check();
+  }
+}
+
 const ENTITY: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 function decode(s: string): string {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+  return s.replace(/&(#x[0-9a-f]{1,8}|#\d{1,8}|[a-z]{1,8});/gi, (m, e: string) => {
     if (e[0] !== "#") return ENTITY[e.toLowerCase()] ?? m;
     const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
     return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
   });
 }
 
-/** The text of a shared or inline string: its runs joined, without the phonetic guides some languages add. */
-const textOf = (xml: string) =>
-  decode([...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(""));
+/** A letter, digit or underscore: what /\b/ won't split, so "<c" isn't "<col" and "<row" isn't "<rows". */
+const nameChar = (c: number) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95;
 
-function sharedStrings(xml: string): string[] {
-  return [...xml.matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)].map((m) => textOf(m[1] ?? ""));
+/**
+ * Calls fn with each <tag ...>body</tag> (or <tag .../>, body null) in xml, in order, until fn returns false: what
+ * /<tag\b([^>]*?)(?:\/>|>([\s\S]*?)<\/tag>)/g finds, by index scanning. It stops at the first tag that never
+ * closes: nothing after it can close either, and an empty <tag/> adds nothing to a row, a cell or a string.
+ */
+function eachElement(xml: string, tag: string, budget: Budget, fn: (attrs: string, body: string | null) => boolean | void): void {
+  const open = `<${tag}`, close = `</${tag}>`;
+  let at = 0;
+  for (;;) {
+    budget.tick();
+    const i = xml.indexOf(open, at);
+    if (i < 0) return;
+    const a = i + open.length;
+    if (nameChar(xml.charCodeAt(a))) { at = a; continue; }
+    const gt = xml.indexOf(">", a);
+    if (gt < 0) return;
+    if (gt > a && xml.charCodeAt(gt - 1) === 47) { // "/>"
+      if (fn(xml.slice(a, Math.min(gt - 1, a + ATTRS_MAX)), null) === false) return;
+      at = gt + 1;
+      continue;
+    }
+    const end = xml.indexOf(close, gt + 1);
+    if (end < 0) return;
+    if (fn(xml.slice(a, Math.min(gt, a + ATTRS_MAX)), xml.slice(gt + 1, end)) === false) return;
+    at = end + close.length;
+  }
+}
+
+/** The text between the first `open` and the `close` after it, as /open([\s\S]*?)close/ finds it. */
+function between(s: string, open: string, close: string): string | undefined {
+  const i = s.indexOf(open);
+  if (i < 0) return undefined;
+  const j = s.indexOf(close, i + open.length);
+  return j < 0 ? undefined : s.slice(i + open.length, j);
+}
+
+/** The XML without the phonetic guides (<rPh>...</rPh>) some languages add to a string. */
+function withoutPhonetic(xml: string, budget: Budget): string {
+  if (!xml.includes("<rPh")) return xml;
+  let out = "", at = 0;
+  for (;;) {
+    budget.tick();
+    const i = xml.indexOf("<rPh", at);
+    if (i < 0) break;
+    if (nameChar(xml.charCodeAt(i + 4))) { out += xml.slice(at, i + 4); at = i + 4; continue; }
+    const j = xml.indexOf("</rPh>", i + 4);
+    if (j < 0) break; // none closes after this one, so none is removed
+    out += xml.slice(at, i);
+    at = j + 6;
+  }
+  return out + xml.slice(at);
+}
+
+/** The text of a shared or inline string: its runs joined, without phonetic guides, at most TEXT_MAX characters. */
+function textOf(xml: string, budget: Budget): string {
+  let raw = "", runs = 0;
+  eachElement(withoutPhonetic(xml, budget), "t", budget, (_attrs, body) => {
+    raw += body ?? "";
+    // An entity is at most 10 characters for the one it stands for, so this is always enough text.
+    return raw.length < TEXT_MAX * 10 && ++runs < RUNS_MAX;
+  });
+  return decode(raw.slice(0, TEXT_MAX * 10)).slice(0, TEXT_MAX);
+}
+
+function sharedStrings(xml: string, budget: Budget): string[] {
+  const out: string[] = [];
+  eachElement(xml, "si", budget, (_attrs, body) => {
+    out.push(body == null ? "" : textOf(body, budget));
+    return out.length < STRINGS_MAX;
+  });
+  return out;
 }
 
 const colIndex = (letters: string) => [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
-function sheetRows(xml: string, strings: string[]): Row[] {
+function sheetRows(xml: string, strings: string[], budget: Budget, cellsLeft: { n: number }): Row[] {
   const out: Row[] = [];
-  let rowNo = 0;
-  for (const rm of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-    const r = /\br="(\d+)"/.exec(rm[1]);
+  let rowNo = 0, rowsRead = 0;
+  eachElement(xml, "row", budget, (rowAttrs, rowBody) => {
+    if (++rowsRead > ROWS_MAX || cellsLeft.n <= 0) return false;
+    const r = /\br="(\d{1,7})"/.exec(rowAttrs);
     rowNo = r ? Number(r[1]) : rowNo + 1;
     const cells: Row["cells"] = [];
-    let col = -1;
-    for (const cm of (rm[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const ref = /\br="([A-Z]{1,3})\d+"/.exec(cm[1]);
+    let col = -1, cellsRead = 0;
+    eachElement(rowBody ?? "", "c", budget, (attrs, body) => {
+      if (++cellsRead > CELLS_PER_ROW || --cellsLeft.n < 0) return false;
+      const ref = /\br="([A-Z]{1,3})\d{1,7}"/.exec(attrs);
       col = ref ? colIndex(ref[1]) : col + 1;
-      const type = /\bt="(\w+)"/.exec(cm[1])?.[1] ?? "n";
-      const body = cm[2] ?? "";
-      const raw = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      const type = /\bt="(\w{1,12})"/.exec(attrs)?.[1] ?? "n";
+      const inner = body ?? "";
+      const raw = between(inner, "<v>", "</v>");
       let v: Cell | null = null;
       if (type === "s") v = raw != null ? strings[Number(raw)] ?? null : null;
-      else if (type === "inlineStr") v = textOf(/<is>([\s\S]*?)<\/is>/.exec(body)?.[1] ?? "");
-      else if (type === "str" || type === "d") v = raw != null ? decode(raw) : null;
-      else if (type === "n" && raw != null && raw.trim() !== "") v = Number(raw);
+      else if (type === "inlineStr") v = textOf(between(inner, "<is>", "</is>") ?? "", budget);
+      else if (type === "str" || type === "d") v = raw != null ? decode(raw.slice(0, TEXT_MAX * 10)).slice(0, TEXT_MAX) : null;
+      else if (type === "n" && raw != null && raw.trim() !== "") v = raw.length <= 40 ? Number(raw) : null;
       if (typeof v === "number" && !Number.isFinite(v)) v = null;
       if (typeof v === "string") v = v.replace(/\s+/g, " ").trim();
-      if (v === null || v === "") continue;
+      if (v === null || v === "") return;
       cells.push({ col, v });
-    }
+    });
     if (cells.length) out.push({ n: rowNo, cells: cells.sort((a, b) => a.col - b.col) });
-  }
+  });
   return out;
 }
 
@@ -176,21 +276,26 @@ const COUNT_KEYS = new Set(METRICS.map(([, k]) => k));
 const MOST: Record<string, number> = { impressions: 50_000_000 };
 const METRICS_MAX = 40;
 
-const knownMetric = (label: string) => METRICS.find(([re]) => re.test(norm(label)))?.[1] ?? null;
+// Labels and headers are short: a long cell is never looked at as one.
+const LABEL_MAX = 80;
+const knownMetric = (label: string) => (label.length > LABEL_MAX ? null : METRICS.find(([re]) => re.test(norm(label)))?.[1] ?? null);
 function metricKey(label: string): string | null {
   const known = knownMetric(label);
   if (known) return known;
+  if (label.length > 60) return null;
   const words = norm(label).replace(/%/g, " percent ").split(" ").filter(Boolean);
-  if (!words.length || label.length > 60 || /\b(date|time|url|link|on)\b/.test(words.join(" "))) return null;
+  if (!words.length || /\b(date|time|url|link|on)\b/.test(words.join(" "))) return null;
   const key = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join("").replace(/^\d+/, "");
   return key && key.length <= 48 ? key : null;
 }
 
 const DEMO_CATEGORY = /^(job titles?|titles?|locations?|industr(y|ies)|seniorit(y|ies)|company sizes?|compan(y|ies)|job functions?|functions?)$/;
-const isCategory = (v: Cell) => typeof v === "string" && DEMO_CATEGORY.test(norm(v));
-const isPctHeader = (v: Cell) => typeof v === "string" && /percent|^%$|^share$|^pct$/.test(norm(v));
-const isUrlHeader = (v: Cell) => typeof v === "string" && /^post (url|link)$/.test(norm(v));
-const isDateHeader = (v: Cell) => typeof v === "string" && /^(date|day)$/.test(norm(v));
+/** A cell's text, normalised, when it's short enough to be a label or a header; else null. */
+const labelOf = (v: Cell | undefined) => (typeof v === "string" && v.length <= LABEL_MAX ? norm(v) : null);
+const isCategory = (v: Cell) => DEMO_CATEGORY.test(labelOf(v) ?? "");
+const isPctHeader = (v: Cell) => /percent|^%$|^share$|^pct$/.test(labelOf(v) ?? "");
+const isUrlHeader = (v: Cell) => /^post (url|link)$/.test(labelOf(v) ?? "");
+const isDateHeader = (v: Cell) => /^(date|day)$/.test(labelOf(v) ?? "");
 const LINKEDIN_URL = /^https?:\/\/([a-z]{2,3}\.|www\.)?linkedin\.com\/\S+$/i;
 
 
@@ -206,25 +311,49 @@ function ymd(y: number, m: number, d: number): string | null {
   return t.toISOString().slice(0, 10);
 }
 
-/** Month first or day first, as the file's own dates show (see the note at the top). */
-function slashOrder(samples: string[], nowMs: number): Order {
+const PERIOD_DAYS_MAX = 366;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/**
+ * Month first or day first, as the file's own dates show (see the note at the top). `all` is every slash date in
+ * the file; `period` leaves out the rows that list posts (a post can be older than the period); `ranges` are the
+ * periods the file states ("3/5/2026 - 3/11/2026").
+ *
+ * A date with a part over 12 settles it. Failing that, each reading is checked against what an export is: its
+ * stated period runs forwards, its dates span at most a year and none comes after the day the file came in. Of the
+ * readings that fit, the one whose dates span fewer days wins: dates a day apart, read the wrong way round, are a
+ * month apart. Only when both span the same (a single date, say) does the reading nearest that day win. (Until Dec
+ * 2026 that was the first test, so an old US export uploaded late read as day first: 3/5 to 3/11 became 3 May to
+ * 3 November.)
+ */
+function slashOrder(all: string[], period: string[], ranges: [string, string][], nowMs: number): Order {
   let mdy = false, dmy = false;
-  for (const s of samples) {
+  for (const s of all) {
     const m = SLASH.exec(s)!;
     if (+m[1] > 12 && +m[2] <= 12) dmy = true;
     if (+m[2] > 12 && +m[1] <= 12) mdy = true;
   }
   if (mdy !== dmy) return mdy ? "mdy" : "dmy";
   if (mdy && dmy) return null;
-  const today = new Date(nowMs).toISOString().slice(0, 10);
-  const latest = (order: "mdy" | "dmy") => samples
-    .map((s) => { const m = SLASH.exec(s)!; return order === "mdy" ? ymd(+m[3], +m[1], +m[2]) : ymd(+m[3], +m[2], +m[1]); })
-    .filter((d): d is string => !!d && d <= addDay(today))
-    .sort().pop() ?? null;
-  const a = latest("mdy"), b = latest("dmy");
-  if (a === b) return a ? "mdy" : null; // every date reads the same both ways
-  if (!a || !b) return a ? "mdy" : "dmy";
-  return a > b ? "mdy" : "dmy";
+  const latestDay = addDay(new Date(nowMs).toISOString().slice(0, 10));
+  const read = (s: string, order: "mdy" | "dmy") => {
+    const m = SLASH.exec(s)!;
+    return order === "mdy" ? ymd(+m[3], +m[1], +m[2]) : ymd(+m[3], +m[2], +m[1]);
+  };
+  const fit = (order: "mdy" | "dmy") => {
+    const days = (period.length ? period : all).map((s) => read(s, order)).filter((d): d is string => !!d).sort();
+    if (!days.length) return null;
+    const first = days[0], last = days[days.length - 1], span = daysBetween(first, last);
+    const forwards = ranges.every(([a, b]) => { const x = read(a, order), y = read(b, order); return !!x && !!y && x <= y; });
+    return { ok: forwards && span <= PERIOD_DAYS_MAX && last <= latestDay, span, last };
+  };
+  const a = fit("mdy"), b = fit("dmy");
+  if (!a || !b) return a ? "mdy" : b ? "dmy" : null;
+  if (a.ok !== b.ok) return a.ok ? "mdy" : "dmy";
+  if (a.span !== b.span) return a.span < b.span ? "mdy" : "dmy";
+  // The same span both ways: the reading whose latest date is nearest the day the file came in, never after it.
+  const near = (f: { last: string }) => (f.last <= latestDay ? f.last : "");
+  return near(b) > near(a) ? "dmy" : "mdy";
 }
 const addDay = (d: string) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
 
@@ -259,7 +388,8 @@ type Table =
   | { kind: "demo"; cat: number; val: number; pct: number; last: string }
   | { kind: "section"; cat: string };
 
-export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date.now()): Promise<WeekAnalytics> {
+/** Reads one export. `budgetMs` is how long the read may take once the file is unpacked (tests shorten it). */
+export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date.now(), { budgetMs = PARSE_MS }: { budgetMs?: number } = {}): Promise<WeekAnalytics> {
   if (!looksLikeXlsx(file)) throw new AnalyticsFileError(NOT_AN_EXPORT);
   let zip: JSZip;
   try {
@@ -271,14 +401,38 @@ export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date
     .filter((f) => !f.dir && /^xl\/worksheets\/sheet\d+\.xml$/.test(f.name))
     .sort((a, b) => Number(/\d+/.exec(a.name.slice(14))?.[0]) - Number(/\d+/.exec(b.name.slice(14))?.[0]));
   if (!sheetFiles.length || sheetFiles.length > SHEETS_MAX) throw new AnalyticsFileError(NOT_AN_EXPORT);
-  const budget = { left: TOTAL_MAX };
+  // Everything is unpacked first, so the time budget below counts only the reading, never a wait.
+  const size = { left: TOTAL_MAX };
   const shared = zip.file("xl/sharedStrings.xml");
-  const strings = shared ? sharedStrings(await unpack(shared, budget)) : [];
+  const sharedXml = shared ? await unpack(shared, size) : "";
+  const sheetXml: string[] = [];
+  for (const f of sheetFiles) sheetXml.push(await unpack(f, size));
+  const budget = new Budget(performance.now() + budgetMs);
+  const strings = sharedStrings(sharedXml, budget);
+  const cellsLeft = { n: CELLS_MAX };
   const sheets: Row[][] = [];
-  for (const f of sheetFiles) sheets.push(sheetRows(await unpack(f, budget), strings));
+  for (const xml of sheetXml) {
+    budget.check();
+    sheets.push(sheetRows(xml, strings, budget, cellsLeft));
+  }
 
-  const samples = sheets.flat().flatMap((r) => r.cells).flatMap((c) => (typeof c.v === "string" ? c.v.match(DATE_TEXT) ?? [] : []));
-  const order = slashOrder(samples, nowMs);
+  // The slash dates, to tell month first from day first: all of them; those outside the rows that list posts
+  // (a post can be older than the period); and the periods the file states.
+  const all: string[] = [], period: string[] = [], ranges: [string, string][] = [];
+  for (const r of sheets.flat()) {
+    if (all.length >= SAMPLES_MAX) break;
+    const listsPost = r.cells.some((x) => typeof x.v === "string" && LINKEDIN_URL.test(x.v));
+    for (const x of r.cells) {
+      if (typeof x.v !== "string") continue;
+      const found = x.v.match(DATE_TEXT) ?? [];
+      all.push(...found);
+      if (!listsPost) period.push(...found);
+      const m = found.length >= 2 && ranges.length < 4 ? RANGE.exec(x.v) : null;
+      if (m && SLASH.test(m[1]) && SLASH.test(m[2])) ranges.push([m[1], m[2]]);
+    }
+  }
+  budget.check();
+  const order = slashOrder(all.slice(0, SAMPLES_MAX), period.slice(0, SAMPLES_MAX), ranges, nowMs);
   const dateIn = (v: Cell | undefined) => (v == null ? null : dateOf(v, order));
 
   const totals: Record<string, number> = {};
@@ -299,26 +453,30 @@ export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date
   for (const rows of sheets) {
     let table: Table | null = null;
     for (const row of rows) {
+      budget.tick();
       const c = row.cells;
-      const at = (col: number) => c.find((x) => x.col === col)?.v;
+      // A row's cells by column (the first, if a column comes twice), so reading one is a lookup, not a search.
+      const byCol = new Map<number, Cell>();
+      for (const x of c) if (!byCol.has(x.col)) byCol.set(x.col, x.v);
+      const at = (col: number) => byCol.get(col);
 
       // A header row starts a table.
-      const urlCols = c.filter((x) => isUrlHeader(x.v)).map((x) => x.col);
+      const urlCols = c.filter((x) => isUrlHeader(x.v)).map((x) => x.col).slice(0, POST_LISTS_MAX);
       if (urlCols.length) {
         table = {
           kind: "posts",
           groups: urlCols.map((u, i) => {
             const end = urlCols[i + 1] ?? Infinity;
             const mine = c.filter((x) => x.col > u && x.col < end && typeof x.v === "string");
-            const date = mine.find((x) => /\bdate\b/.test(norm(x.v as string)))?.col ?? null;
+            const date = mine.find((x) => /\bdate\b/.test(labelOf(x.v) ?? ""))?.col ?? null;
             const cols = new Map(mine.filter((x) => x.col !== date).map((x) => [x.col, metricKey(x.v as string)] as const).filter((e): e is [number, string] => !!e[1]));
             return { url: u, date, cols };
           }),
         };
         continue;
       }
-      const catCol = c.find((x) => typeof x.v === "string" && /demographic|^category$|^type$/.test(norm(x.v)))?.col;
-      const valCol = c.find((x) => typeof x.v === "string" && /^(value|name|segment)$/.test(norm(x.v)))?.col;
+      const catCol = c.find((x) => /demographic|^category$|^type$/.test(labelOf(x.v) ?? ""))?.col;
+      const valCol = c.find((x) => /^(value|name|segment)$/.test(labelOf(x.v) ?? ""))?.col;
       const pctCol = c.find((x) => isPctHeader(x.v))?.col;
       if (catCol != null && valCol != null && pctCol != null) {
         table = { kind: "demo", cat: catCol, val: valCol, pct: pctCol, last: "" };
@@ -397,7 +555,7 @@ export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date
       const num = c.slice(li + 1).find((x) => numberOf(x.v) != null);
       if (!num) continue;
       // "Total followers on 11/3/2026:" names its own date.
-      addTotal(/^total followers\b/.test(norm(label)) ? "totalFollowers" : metricKey(label), numberOf(num.v)!);
+      addTotal(/^total followers\b/.test(labelOf(label) ?? "") ? "totalFollowers" : metricKey(label), numberOf(num.v)!);
     }
   }
 
