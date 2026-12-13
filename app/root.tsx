@@ -66,7 +66,12 @@ const ORGANIZATION_JSONLD = {
 };
 
 export const links: Route.LinksFunction = () => [
-  { rel: "icon", href: "/favicon.png", type: "image/png" },
+  // FAVICON-ROUND (13 Dec 2026): Google shows every site's icon inside its own white circle, so the tab and search
+  // icon is a round purple badge (transparent corners) rather than the square tile. /favicon.png stays the square tile
+  // for the Sensei avatar and the blog logo. iOS rounds the home-screen icon itself, so apple-touch-icon is square.
+  { rel: "icon", href: "/favicon-192.png", type: "image/png", sizes: "192x192" },
+  { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   // Warm the fallback host (the .woff2 CDN) in case a self-hosted file ever misses.
   { rel: "preconnect", href: "https://cdn.fontshare.com", crossOrigin: "anonymous" },
 ];
