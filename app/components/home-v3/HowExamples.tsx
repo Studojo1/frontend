@@ -9,6 +9,8 @@ import { faceSrc } from "./StuArt";
 // hiring on a campaign row (liked/LikedList.tsx), the email with its Start (preview/CheckEmail.tsx, mail/index.tsx) and
 // a reply as Replies lists it (emails/Replies.tsx). No data and nothing to press: each sits in a figure labelled
 // Example, its inside hidden from screen readers (the figure's own label says what it shows).
+// The Example tag is data-nosnippet (13 Dec 2026, the owner: Google ended the homepage's result text with "Example."),
+// so search snippets never quote it; the page shows it as before.
 // Made-up people, a first name and an initial only; the companies are three from the proof list further down the page,
 // their logos from the Context.dev Logo Link CDN as the Sensei app draws them (routes/bob.tsx), else Google's icon,
 // else the first letter. Swap them here.
@@ -85,7 +87,7 @@ export function CallExample() {
       className="hv3x hv3x-call"
       aria-label="Example: part of a call with Stu. You say you want a business analyst role in Bengaluru or remote, Stu notes it, then asks the lowest pay you would take."
     >
-      <figcaption className="hv3x-tag">Example</figcaption>
+      <figcaption className="hv3x-tag"><span data-nosnippet="">Example</span></figcaption>
       <div className="hv3x-app" aria-hidden="true">
         <div className="hv3x-bar">
           <Face />
@@ -162,7 +164,7 @@ export function MatchesExample() {
       className="hv3x hv3x-jobs"
       aria-label="Example: three jobs Stu matched today, best fit first. The top one is a Business Analyst job at Razorpay in Bengaluru, an 86% fit."
     >
-      <figcaption className="hv3x-tag">Example</figcaption>
+      <figcaption className="hv3x-tag"><span data-nosnippet="">Example</span></figcaption>
       <div className="hv3x-app" aria-hidden="true">
         <div className="hv3x-head">
           <b>My matches</b>
@@ -206,7 +208,7 @@ export function PersonExample() {
       className="hv3x hv3x-who"
       aria-label="Example: for the Business Analyst job at Razorpay, Stu found Ananya R., the hiring manager for analytics, and her work email. For a Data Analyst job at Swiggy, Stu is still finding who's hiring."
     >
-      <figcaption className="hv3x-tag">Example</figcaption>
+      <figcaption className="hv3x-tag"><span data-nosnippet="">Example</span></figcaption>
       <div className="hv3x-app" aria-hidden="true">
         <div className="hv3x-head">
           <b>In your campaign</b>
@@ -273,7 +275,7 @@ export function MailExample() {
       className="hv3x hv3x-mail"
       aria-label="Example: the email Stu wrote to Ananya R. about the Business Analyst job, ready to start, and her reply asking for the dashboard it mentions"
     >
-      <figcaption className="hv3x-tag">Example</figcaption>
+      <figcaption className="hv3x-tag"><span data-nosnippet="">Example</span></figcaption>
       <div className="hv3x-app" aria-hidden="true">
         <div className="hv3x-mail-head">
           <p>
