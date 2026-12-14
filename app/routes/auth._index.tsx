@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { redirect, useNavigate, useSearchParams } from "react-router";
 import { Footer, Header } from "~/components";
 import { PasswordInput } from "~/components/password-input";
 import { heldTrackingParams } from "~/lib/attribution";
@@ -9,6 +9,7 @@ import { authClient } from "~/lib/auth-client";
 import { logFunnelStep } from "~/lib/funnel";
 import { useGoogleOnly } from "~/lib/google-only";
 import { leavesByFullLoad } from "~/lib/other-apps";
+import { PRODUCT_LEGACY_BASE, authOnMainSite, mainOrigin, productOrigin } from "~/lib/product-origin";
 import { chromeIntentUrl, detectInAppBrowser, isAndroid, type InAppBrowser } from "~/lib/in-app-browser";
 import { capturePostHog, featureFlagEnabled } from "~/lib/posthog";
 import { signupReported, trackSignedUpOnce } from "~/lib/analytics";
@@ -82,10 +83,14 @@ function FloatShape({
 // meta so the tab title can never disagree with the form: a signup link used
 // to render a "Sign Up" form under a browser tab reading "Sign In".
 function modeFromParams(params: URLSearchParams): "signin" | "signup" {
-  // Someone bounced here off a product page (redirect, no explicit mode) is far
-  // more likely new than returning, so open on Sign Up.
+  // LOGIN-AUDIT (14 Dec 2026): only the product's ways in for someone new (/start from the homepage and ads, /join,
+  // /link; with or without the old /b2cnew prefix, as career-agent's signInUrl counts them) open on Sign Up. The desk
+  // and every other product page send returning students here (redirect=/b2cnew or /b2cnew/<page>), and they used to
+  // get "Create your account".
   const modeParam = params.get("mode");
-  return modeParam === "signup" || (!modeParam && params.has("redirect")) ? "signup" : "signin";
+  if (modeParam === "signup" || modeParam === "signin") return modeParam;
+  const redirect = params.get("redirect") ?? "";
+  return /^(\/b2cnew)?\/(start|join|link)(\/|\?|#|$)/.test(redirect) ? "signup" : "signin";
 }
 
 const titleFor = (mode: "signin" | "signup") =>
@@ -99,6 +104,15 @@ export function meta({ location }: Route.MetaArgs) {
       content: "Sign in or create your Studojo account to get started.",
     },
   ];
+}
+
+// LOGIN-404 (14 Dec 2026): on the product's own host (platform.studojo.com or .pro) the page moves to the main site's
+// /auth with the same query, before anything renders. There the ingress serves /auth but not /auth.data, so the Sign In
+// tab and every other in-page move showed career-agent's 404 (app/lib/b2c-home.ts authOnMainSite).
+export function loader({ request }: Route.LoaderArgs) {
+  const to = authOnMainSite(request.headers.get("host"), request.url, mainOrigin());
+  if (to) throw redirect(to);
+  return null;
 }
 
 // Read and cleared by root.tsx once a session exists
@@ -230,6 +244,16 @@ export default function Auth() {
   // QA-FIX (2 Nov 2026): /account/delete lands here after a delete (account.delete.tsx DELETED_LANDING).
   const justDeleted = searchParams.get("deleted") === "1";
   const [submitting, setSubmitting] = useState(false);
+  // LOGIN-AUDIT: a Google start in flight (the button is disabled until it fails, or the page leaves for Google).
+  const [googleBusy, setGoogleBusy] = useState(false);
+  useEffect(() => {
+    // Back from Google restores this page from the back/forward cache with the button still disabled: enable it.
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setGoogleBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   // EX-06: set after hydration, since the user agent is browser only.
   const [inApp, setInApp] = useState<InAppBrowser>(null);
   const [inAppDismissed, setInAppDismissed] = useState(false);
@@ -336,7 +360,11 @@ export default function Auth() {
   // Get redirect URL from query params, validate it's same-origin, default to "/"
   const getRedirectUrl = (): string => {
     const redirectParam = searchParams.get("redirect");
-    if (!redirectParam) return "/";
+    // LOGIN-AUDIT (14 Dec 2026): with no redirect, a sign-in goes into the product (/b2cnew, which 301s to
+    // platform.studojo.com) wherever there is one (PRODUCT_ORIGIN set), not the homepage. A failed Google return
+    // (/auth?error=..., no redirect: the errorURL) whose sign-in had in fact worked used to drop the student on the
+    // homepage, about 12 a day.
+    if (!redirectParam) return productOrigin() ? PRODUCT_LEGACY_BASE : "/";
     
     // Validate redirect URL is same-origin for security
     try {
@@ -449,6 +477,10 @@ export default function Auth() {
   if (!isPending && session) return null;
 
   const handleModeToggle = (newMode: "signin" | "signup") => {
+    // LOGIN-AUDIT: the form remounts on a mode change (motion.div key={mode}) and the email field is uncontrolled, so
+    // the typed address used to vanish, e.g. right after "You already have an account". Carry it into the new form.
+    const typed = emailRef.current?.value.trim();
+    if (typed) setCarriedEmail(typed);
     setMode(newMode);
     setError(null);
     const next = new URLSearchParams(searchParams);
@@ -491,7 +523,9 @@ export default function Auth() {
           code === "PASSWORD_COMPROMISED"
             ? "This password has been found in a data breach. Please choose a different password."
             : code?.startsWith("USER_ALREADY_EXISTS")
-              ? "You already have an account with this email. Sign in, or use Forgot password."
+              ? // LOGIN-AUDIT: 85% of accounts are Google ones with no password, and reset emails are paused, so
+                // "use Forgot password" was a dead end for them.
+                "You already have an account with this email. If you signed up with Google, tap Continue with Google above. Otherwise sign in with your password."
               : err.message ?? "Sign up failed";
         if (code?.startsWith("USER_ALREADY_EXISTS")) handleModeToggle("signin");
         setError(msg);
@@ -527,7 +561,12 @@ export default function Auth() {
         // session, never by the request having completed.
       );
       if (err) {
-        setError(err.message ?? "Sign in failed");
+        // LOGIN-AUDIT: better-auth answers INVALID_EMAIL_OR_PASSWORD for a Google-only account too (no credential row).
+        setError(
+          (err as { code?: string }).code === "INVALID_EMAIL_OR_PASSWORD"
+            ? "Wrong email or password. If you signed up with Google, tap Continue with Google above."
+            : err.message ?? "Sign in failed",
+        );
         // Track failed sign in
         capturePostHog("auth_sign_in", {
           user_id: undefined,
@@ -547,7 +586,11 @@ export default function Auth() {
     setSubmitting(false);
   };
 
-  const handleGoogleSignIn = () => {
+  const handleGoogleSignIn = async () => {
+    // LOGIN-AUDIT: one start at a time. Each tap made a new state and overwrote the state cookie (prod: 3 starts in
+    // 2 s), and better-auth allows 3 /sign-in/* calls per 10 s per address, so a 4th tap got a 429 that nobody read.
+    if (googleBusy) return;
+    setGoogleBusy(true);
     setError(null);
     logFunnelStep("auth_google_click", { in_app: inAppNow(), info: mode });
     // Track Google sign in attempt
@@ -557,11 +600,22 @@ export default function Auth() {
     });
     // Continuing with Google is acceptance of the notice under the button
     localStorage.setItem(CONSENT_PENDING_KEY, "1");
-    authClient.signIn.social({
+    // The result used to be dropped: a 429, a 403 (callbackURL refused) or a network error left a button that did
+    // nothing. On success the page is leaving for Google, so the button stays disabled (pageshow resets it on Back).
+    const { error: err } = await authClient.signIn.social({
       provider: "google",
       callbackURL: redirectUrl,
       errorCallbackURL: `/auth?redirect=${encodeURIComponent(redirectUrl)}`,
     });
+    if (err) {
+      logFunnelStep("auth_oauth_error", { in_app: inAppNow(), info: `start_${err.status ?? "x"}` });
+      setError(
+        err.status === 429
+          ? "Too many tries in a row. Wait 10 seconds, then tap Continue with Google again."
+          : "Google sign-in could not start. Please check your connection and try again.",
+      );
+      setGoogleBusy(false);
+    }
   };
 
   const handlePasskeySignIn = async () => {
@@ -715,8 +769,8 @@ export default function Auth() {
                   <button
                     {...b2cMark("google")}
                     type="button"
-                    onClick={handleGoogleSignIn}
-                    disabled={submitting}
+                    onClick={() => void handleGoogleSignIn()}
+                    disabled={submitting || googleBusy}
                     className={`flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-neutral-900 px-6 py-3 font-['Satoshi'] text-base font-medium leading-6 shadow-[4px_4px_0px_0px_rgba(25,26,35,1)] transition-transform hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(25,26,35,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none disabled:opacity-60 disabled:pointer-events-none ${
                       isLastGoogle ? "bg-neutral-900 text-white" : "bg-white text-neutral-900"
                     }`}

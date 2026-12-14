@@ -1,4 +1,5 @@
 import { normaliseOrigin } from "./auth-cookies";
+import { isPlatformHost } from "./b2c-home";
 
 // PRODUCT_ORIGIN (RELAUNCH, 2 Nov 2026): the product (Stu, Studojo1/career-agent) lives on its own host,
 // https://platform.studojo.com (staging https://platform.studojo.pro). The homepage and every "join" or "start" link
@@ -49,6 +50,20 @@ export function mainOriginFrom(mainValue: string | null | undefined, productValu
 /** This server's main-site origin (MAIN_ORIGIN, else from PRODUCT_ORIGIN). Server only: the root loader hands it on. */
 export function mainOrigin(): string {
   return mainOriginFrom(process.env.MAIN_ORIGIN, process.env.PRODUCT_ORIGIN);
+}
+
+/**
+ * LOGIN-404 (14 Dec 2026, the owner: "a lot of users are complaining about login issues"): where /auth on the product's
+ * own host should send the whole page instead, or null to serve it here. The ingress gives this app only /auth and
+ * /api/auth on platform.studojo.com, not /auth.data, so every in-page move there (the Sign In tab, "Already have an
+ * account? Sign in", the switch after "You already have an account") asked career-agent for /auth.data and showed its
+ * 404. Returning students reach that page from every signed-out WhatsApp and email link. The main site's /auth has the
+ * same cookie (.studojo.com) and its redirect=/b2cnew/... return 301s back to the product, so the page simply moves
+ * there, query and all. main is the main site's origin (mainOrigin); "" keeps the page here. Pure.
+ */
+export function authOnMainSite(host: string | null | undefined, requestUrl: string, main: string): string | null {
+  if (!main || !isPlatformHost(host)) return null;
+  return `${main}/auth${new URL(requestUrl).search}`;
 }
 
 /** A path inside the product ("/join?via=home", "/") as a link: on the product host, or under /b2cnew without one. */

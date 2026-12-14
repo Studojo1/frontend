@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { PRODUCT_LEGACY_BASE, mainOriginFrom, productHref, productOriginFrom, productOriginScript, productRedirect } from "./product-origin.ts";
+import { PRODUCT_LEGACY_BASE, authOnMainSite, mainOriginFrom, productHref, productOriginFrom, productOriginScript, productRedirect } from "./product-origin.ts";
 
 const APP = new URL("../", import.meta.url).pathname;
 const PROD = "https://platform.studojo.com";
@@ -117,5 +117,22 @@ assert.match(readFileSync(APP + "components/site-b2c/site-links.ts", "utf8"), /e
 assert.match(readFileSync(APP + "components/site-b2c/StuCta.tsx", "utf8"), /useSiteStart\(\)/);
 const root = readFileSync(APP + "root.tsx", "utf8");
 assert.match(root, /<meta name="viewport" content="width=device-width, initial-scale=1" \/>\n\s+\{\/\*[^*]*\*\/\}\n\s+<script dangerouslySetInnerHTML=\{\{ __html: productOriginScript\(productOrigin\(\)\) \}\} \/>/);
+
+// LOGIN-404: /auth on the product's own host moves to the main site's /auth with the same query; elsewhere it stays.
+assert.equal(
+  authOnMainSite("platform.studojo.com", "http://platform.studojo.com/auth?redirect=%2Fb2cnew%2Fdesk&mode=signin", "https://studojo.com"),
+  "https://studojo.com/auth?redirect=%2Fb2cnew%2Fdesk&mode=signin",
+);
+assert.equal(authOnMainSite("platform.studojo.pro", "http://platform.studojo.pro/auth", "https://studojo.pro"), "https://studojo.pro/auth");
+assert.equal(authOnMainSite("PLATFORM.studojo.com:443", "http://x/auth?a=1", "https://studojo.com"), "https://studojo.com/auth?a=1");
+assert.equal(authOnMainSite("studojo.com", "http://studojo.com/auth?redirect=%2Fb2cnew", "https://studojo.com"), null, "main site serves it");
+assert.equal(authOnMainSite("localhost:3000", "http://localhost:3000/auth", "https://studojo.com"), null);
+assert.equal(authOnMainSite("platform.studojo.com", "http://platform.studojo.com/auth", ""), null, "no main origin: stay");
+assert.equal(authOnMainSite(null, "http://x/auth", "https://studojo.com"), null);
+assert.equal(mainOriginFrom(undefined, "https://platform.studojo.com"), "https://studojo.com", "prod sets only PRODUCT_ORIGIN");
+// The page wires it: a loader that throws the redirect, and with no redirect param a sign-in goes into the product.
+const authPage = readFileSync(APP + "routes/auth._index.tsx", "utf8");
+assert.match(authPage, /export function loader\(\{ request \}: Route\.LoaderArgs\) \{\n  const to = authOnMainSite\(request\.headers\.get\("host"\), request\.url, mainOrigin\(\)\);\n  if \(to\) throw redirect\(to\);/);
+assert.match(authPage, /if \(!redirectParam\) return productOrigin\(\) \? PRODUCT_LEGACY_BASE : "\/";/);
 
 console.log(`product-origin: links on the product host, /b2cnew 301s there, ${ctas} report CTAs`);
