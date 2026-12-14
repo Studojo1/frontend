@@ -438,12 +438,10 @@
 
     let extra = "", actions = "", notes = [];
     if (posted) {
-      const thisWeek = !p.late && week.some((x) => x.id === p.id);
       actions = `<div class="actions">
         ${p.url ? `<a class="btn btn-quiet btn-wide" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${ic("link")}See it on LinkedIn</a>`
           : `<button class="btn btn-primary btn-wide" type="button" data-act="add-link">${ic("link")}Add the link to your post</button>`}
         <div class="row-links">
-          ${thisWeek ? `<button class="btn btn-quiet" type="button" data-act="numbers">${ic("numbers")}${m ? "Edit numbers" : "Type your numbers"}</button>` : ""}
           ${next ? `<button class="btn btn-quiet" type="button" data-pick="${esc(next.id)}">Next post${ic("chev")}</button>` : ""}
         </div>
       </div>`;
@@ -681,18 +679,6 @@
       <p class="err" id="rw-err" role="alert"></p>
       <div class="actions"><button class="btn btn-primary btn-wide" type="button" data-act="rewrite-send">${ic("send")}Send to Studojo for approval</button></div>`, { id: p.id });
   }
-  function openNumbers(p) {
-    const m = p.metrics || {};
-    const field = (id, label, v) => `<label for="${id}">${label}<input class="field" id="${id}" type="text" inputmode="numeric" autocomplete="off" aria-describedby="num-err" value="${v != null ? esc(v) : ""}"${id === "n-imp" ? " data-autofocus" : ""}></label>`;
-    openSheet("numbers", `
-      <h2 id="sheet-t">Your numbers</h2>
-      <p class="sheet-sub">${esc(p.title)}</p>
-      <p>On LinkedIn, open the post and tap the impressions count under it. Sunday's file fills in impressions for posts with their link.</p>
-      <div class="num-grid">${field("n-imp", "Impressions", m.impressions)}${field("n-rea", "Reactions", m.reactions)}${field("n-com", "Comments", m.comments)}</div>
-      <p class="err" id="num-err" role="alert"></p>
-      <div class="actions"><button class="btn btn-primary btn-wide" type="button" data-act="numbers-save">Save numbers</button></div>`, { id: p.id });
-  }
-
   /* ================================================================ Talk: one question and a big microphone */
   // Speaking a story: the browser's own speech service (Google in Chrome and on Android, Apple on iPhone) writes the
   // words into the box as the fellow talks. No audio reaches Studojo, only the text they share.
@@ -1022,28 +1008,30 @@
     return lines;
   }
   function drawNumbers() {
-    const M = V.me, a = M.analytics, today = TODAY(), due = analyticsDue(), w = analyticsWeek();
+    const M = V.me, a = M.analytics, due = analyticsDue(), w = analyticsWeek();
     const done = w.posts > 0 && upToDate(w.since);
     const stats = a && a.impressions != null ? `<div class="stats">
         <div class="stat"><b>${nf(a.impressions)}</b><span>impressions</span></div>
         <div class="stat"><b>${a.membersReached != null ? nf(a.membersReached) : "?"}</b><span>people reached</span></div>
         <div class="stat"><b>${a.newFollowers != null ? "+" + nf(a.newFollowers) : "?"}</b><span>new followers</span></div>
       </div>` : `<h2>Nothing yet</h2><p class="body">Every Sunday, upload LinkedIn's file for the last 7 days. Your posts' numbers fill in from it.</p>`;
-    // Posted posts, by week: this week's can always be typed in; an earlier one when it has none and its week is up.
+    // Posted posts, by week, with the numbers their LinkedIn files gave them. Numbers come only from the week's file,
+    // never typed in for one post (the founder, 14 Dec 2026: a post measured a day or two after it went up misses the
+    // views that come later).
     const weeks = [];
     const thisWeekPosted = counted().filter((p) => p.status === "posted");
-    if (thisWeekPosted.length) weeks.push({ label: "This week", sub: `${postedCount()} of ${dueCount()} posted`, posts: thisWeekPosted.map((p) => Object.assign({ editable: true }, p)) });
+    if (thisWeekPosted.length) weeks.push({ label: "This week", sub: `${postedCount()} of ${dueCount()} posted`, posts: thisWeekPosted });
     for (const wk of M.history) {
       if (!wk.posts.length && !(wk.missed || []).length && !(wk.moved || []).length) continue;
       weeks.push({ label: `${dmed(wk.week)} to ${dmed(addDays(wk.week, 6))}`, sub: wk.complete ? (wk.due === 1 ? "Posted" : `All ${wk.due} posted`) : `${wk.posts.length} of ${wk.due} posted`,
-        posts: wk.posts.map((p) => Object.assign({ editable: !p.metrics && !!p.numbersDue && p.numbersDue <= today }, p)), missed: wk.missed || [], moved: wk.moved || [] });
+        posts: wk.posts, missed: wk.missed || [], moved: wk.moved || [] });
     }
     const row = (p) => {
       const m = p.metrics, when = p.postedAt ? `${dshort(p.postedAt)} ${dmed(p.postedAt)}` : dmed(p.date);
       const sub = [when, m && m.reactions != null ? plural(m.reactions, "reaction") : "", m && m.comments != null ? plural(m.comments, "comment") : ""].filter(Boolean).join(" · ");
-      const end = m ? nf(m.impressions) : p.editable ? "Add" : p.numbersDue ? `Due ${dmed(p.numbersDue)}` : "";
-      const inner = `<span class="ic-bubble ${p.kind === "studojo" ? "blue" : ""}">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(sub)}</span></span><span class="item-end ${!m && p.editable ? "blue" : ""}">${esc(end)}</span>`;
-      const main0 = p.editable ? `<button class="item" type="button" data-act="numbers" data-id="${esc(p.id)}" aria-label="${esc(p.title)}: ${m ? `${nf(m.impressions)} impressions. Edit numbers` : "add your numbers"}">${inner}</button>` : `<div class="item">${inner}</div>`;
+      const end = m ? nf(m.impressions) : "";
+      const inner = `<span class="ic-bubble ${p.kind === "studojo" ? "blue" : ""}">${ic("post")}</span><span class="item-main"><span class="item-title">${esc(p.title)}</span><span class="item-sub">${esc(sub)}</span></span><span class="item-end">${esc(end)}</span>`;
+      const main0 = `<div class="item">${inner}</div>`;
       // Marked posted without its link (from any week): its link can still be added, so Sunday's file finds its numbers.
       return needsLink(p) ? `${main0}<div class="item-more"><div class="actions"><button class="btn btn-soft btn-sm" type="button" data-act="add-link" data-id="${esc(p.id)}" aria-label="Add the link to ${esc(p.title)}">${ic("link")}Add the link to your post</button></div></div>` : main0;
     };
@@ -1346,28 +1334,6 @@
       toast("Withdrawn. You can post the original now.");
       return;
     }
-    if (act === "numbers") {
-      const id = b.dataset.id || (p && p.id);
-      const np = id && (findPost(id) || postedEarlier(id));
-      if (np) openNumbers(np);
-      return;
-    }
-    if (act === "numbers-save") {
-      const id = SH && SH.id;
-      const raw = { impressions: $("#n-imp").value.trim(), reactions: $("#n-rea").value.trim(), comments: $("#n-com").value.trim() };
-      const imp = toInt(raw.impressions), rea = toInt(raw.reactions), com = toInt(raw.comments);
-      if ([imp, rea, com].some((x) => isNaN(x))) {
-        sheetErr("num-err", "Add impressions, reactions and comments as whole numbers. Use 0 if there were none.", isNaN(imp) ? "n-imp" : isNaN(rea) ? "n-rea" : "n-com");
-        return;
-      }
-      b.disabled = true;
-      try { V = await call({ intent: "numbers", postId: id, impressions: imp, reactions: rea, comments: com }); }
-      catch (e) { b.disabled = false; sheetErr("num-err", e.message, "n-imp"); return; }
-      closeSheet(); render();
-      toast("Numbers saved. Thank you.");
-      return;
-    }
-
     // ---------- Numbers
     if (act === "upload") { if (!UN.busy) $("#xlsx").click(); return; }
 
@@ -1520,7 +1486,7 @@
   });
 
   // Enter in a one-line field saves its sheet; Enter in the photo search searches.
-  const SAVE_FOR = { "ask-url": "ask-yes", "n-imp": "numbers-save", "n-rea": "numbers-save", "n-com": "numbers-save", "conn-n": "conn-save", "se-from": "story-edit-save", "se-to": "story-edit-save" };
+  const SAVE_FOR = { "ask-url": "ask-yes", "conn-n": "conn-save", "se-from": "story-edit-save", "se-to": "story-edit-save" };
   document.addEventListener("keydown", (ev) => {
     const t = ev.target;
     if (ev.key !== "Enter" || !t || t.tagName !== "INPUT") return;

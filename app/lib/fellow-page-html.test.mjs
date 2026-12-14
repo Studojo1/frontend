@@ -57,9 +57,11 @@ assert.equal(PAGE_DATA_HEADERS["Content-Type"], undefined);
 const js = readFileSync(new URL("../../public/fellowship/fellow.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../../public/fellowship/fellow.css", import.meta.url), "utf8");
 // Every change the API takes (applyFellowChange), and the photo, stock and analytics addresses.
-for (const intent of ["copied", "line", "posted", "rewrite", "rewrite-withdraw", "photo-help", "stock-use", "numbers", "connections", "story", "story-name", "coach"]) {
+for (const intent of ["copied", "line", "posted", "rewrite", "rewrite-withdraw", "photo-help", "stock-use", "connections", "story", "story-name", "coach"]) {
   assert.ok(js.includes(`intent: "${intent}"`), `fellow.js sends ${intent}`);
 }
+// Numbers come only from the week's LinkedIn file, never typed in for one post (the founder, 14 Dec 2026).
+assert.ok(!js.includes('intent: "numbers"') && !/Type your numbers|Edit numbers|add your numbers/.test(js), "no typing numbers for one post");
 assert.ok(js.includes("/proof?post=") && js.includes("&kind=photo") && js.includes('method: "DELETE"'), "photos are added and removed");
 assert.ok(js.includes("/stock?post=") && js.includes("/analytics`"), "stock photos and the analytics file");
 assert.ok(js.includes('"Content-Type": "image/jpeg"') && js.includes('"Content-Type": XLSX'), "uploads use types a plain form can't send");
