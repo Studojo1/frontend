@@ -14,15 +14,21 @@
 //   3. /reset-password posts the token and the new password to better-auth (POST /api/auth/reset-password). It sets
 //      the password, adds a password sign-in to a Google-only account, deletes the token and signs every device out.
 //
-// better-auth's own token from step 1 is never mailed, so it is deleted at once: one live link per request. The emailer
+// better-auth's own token from step 1 is never mailed, so it is deleted at once: one live link per request, and three emails per account per 24 hours. The emailer
 // is not awaited, so the answer takes the same time whether or not the account exists. Tested end to end against an
 // in-memory better-auth in app/lib/password-reset.test.mjs.
 
 /** How long a reset link works (the emailer's tokens are one hour too). */
 export const RESET_TOKEN_SECONDS = 60 * 60;
 
-/** Reset emails one account can get in an hour, counted across pods by its live links. */
-export const RESET_EMAILS_PER_HOUR = 3;
+/**
+ * Reset emails one account can get in 24 hours (owner, 15 Dec 2026: "you only have 2 or 3 attempts at max").
+ * Counted across pods from marker rows in better-auth's verification table (identifier "reset-sent:<user>:<id>",
+ * expiring after the window). The reset links themselves cannot be counted for this: better-auth deletes every
+ * expired verification row on each lookup, so a link is gone an hour after it was made.
+ */
+export const RESET_EMAILS_PER_DAY = 3;
+export const RESET_COUNT_WINDOW_SECONDS = 24 * 60 * 60;
 
 /** better-auth's rate limit on POST /api/auth/request-password-reset, per client IP: 5 asks, then 15 minutes' wait. */
 export const RESET_REQUEST_LIMIT = { window: 15 * 60, max: 5 };
@@ -36,8 +42,10 @@ export type ResetDeps = {
   googleOnly: () => boolean;
   /** Deletes better-auth's own (never mailed) token. */
   dropOwnToken: (token: string) => Promise<void>;
-  /** Live reset links this user got in the last hour. */
+  /** Reset emails this user was sent in the last 24 hours (RESET_COUNT_WINDOW_SECONDS). */
   recentResets: (userId: string) => Promise<number>;
+  /** Records one sent reset email, so recentResets sees it for the next 24 hours. */
+  recordReset: (userId: string) => Promise<void>;
   fetch?: typeof fetch;
   /** Tests: called with the outcome once the background work ends. */
   onResult?: (result: ResetResult) => void;
@@ -58,8 +66,8 @@ export async function sendResetEmail(user: { id: string; email: string }, token:
     // Fail open: the student needs the email, and the per-IP limit still holds.
     console.error(`[reset] could not count recent links for ${user.id}:`, err);
   }
-  if (recent >= RESET_EMAILS_PER_HOUR) {
-    console.warn(`[reset] held for ${user.id}: ${recent} live links in the last hour`);
+  if (recent >= RESET_EMAILS_PER_DAY) {
+    console.warn(`[reset] held for ${user.id}: ${recent} reset emails in the last 24 hours`);
     return "held";
   }
   const base = (deps.emailerUrl ?? "").trim().replace(/\/+$/, "");
@@ -80,6 +88,12 @@ export async function sendResetEmail(user: { id: string; email: string }, token:
       return "failed";
     }
     console.info(`[reset] reset email asked of the emailer for ${user.id}`);
+    try {
+      await deps.recordReset(user.id);
+    } catch (err) {
+      // Fail open: the email is out; at worst this one is not counted.
+      console.error(`[reset] could not record the send for ${user.id}:`, err);
+    }
     return "sent";
   } catch (err) {
     console.error(`[reset] the emailer could not be reached for ${user.id}:`, err);

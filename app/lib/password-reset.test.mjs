@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import {
-  RESET_EMAILS_PER_HOUR,
+  RESET_COUNT_WINDOW_SECONDS,
+  RESET_EMAILS_PER_DAY,
   RESET_REQUEST_LIMIT,
   RESET_TOKEN_SECONDS,
   passwordResetOptions,
@@ -17,7 +18,8 @@ import {
 
 assert.equal(RESET_TOKEN_SECONDS, 3600, "links work for one hour");
 assert.deepEqual(RESET_REQUEST_LIMIT, { window: 900, max: 5 });
-assert.equal(RESET_EMAILS_PER_HOUR, 3);
+assert.equal(RESET_EMAILS_PER_DAY, 3);
+assert.equal(RESET_COUNT_WINDOW_SECONDS, 86400);
 
 const BASE = "http://localhost:3000";
 const EMAILER = "http://emailer-service:8087";
@@ -53,10 +55,21 @@ const deps = {
   dropOwnToken: async (token) => {
     db.verification = db.verification.filter((v) => v.identifier !== `reset-password:${token}`);
   },
+  // Mirrors app/lib/auth.ts: marker rows in the verification table, counted over the 24 hour window.
   recentResets: async (userId) =>
     db.verification.filter(
-      (v) => v.value === userId && v.identifier.startsWith("reset-password:") && new Date(v.createdAt).getTime() > Date.now() - 3600 * 1000,
+      (v) => v.value === userId && v.identifier.startsWith("reset-sent:") && new Date(v.createdAt).getTime() > Date.now() - RESET_COUNT_WINDOW_SECONDS * 1000,
     ).length,
+  recordReset: async (userId) => {
+    db.verification.push({
+      id: `m-${Math.random().toString(36).slice(2)}`,
+      identifier: `reset-sent:${userId}:${Math.random().toString(36).slice(2)}`,
+      value: userId,
+      expiresAt: new Date(Date.now() + (RESET_COUNT_WINDOW_SECONDS + 60) * 1000),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  },
   onResult: (r) => {
     results.push(r);
     const w = waiters;
@@ -149,16 +162,27 @@ const gAccounts = await ctx.internalAdapter.findAccounts(google.id);
 assert.deepEqual(gAccounts.map((a) => a.providerId).sort(), ["credential", "google"]);
 assert.equal((await signIn("g@example.com", "first-pass-5")).status, 200, "the Google account can now sign in with a password");
 
-// ── 6. The per-account cap: three live links in an hour, then held (no emailer call), the answer unchanged.
+// ── 6. The per-account cap: three reset emails in 24 hours, then held (no emailer call), the answer unchanged.
 const capUser = await auth.api.signUpEmail({ body: { email: "cap@example.com", password: "cap-pass-1", name: "Cap" } });
-for (let i = 0; i < RESET_EMAILS_PER_HOUR; i++) assert.equal((await ask("cap@example.com")).status, 200);
+for (let i = 0; i < RESET_EMAILS_PER_DAY; i++) assert.equal((await ask("cap@example.com")).status, 200);
 const callsBefore = emailerCalls.length;
 const held = await ask("cap@example.com");
 assert.equal(held.status, 200);
 assert.deepEqual(held.body, unknown.body);
-assert.equal(emailerCalls.length, callsBefore, "the fourth ask in an hour sends nothing");
+assert.equal(emailerCalls.length, callsBefore, "the fourth ask in 24 hours sends nothing");
 assert.equal(results.at(-1), "held");
-assert.equal(live(capUser.user.id).length, RESET_EMAILS_PER_HOUR);
+assert.equal(live(capUser.user.id).length, RESET_EMAILS_PER_DAY);
+
+// The count outlives the links: better-auth sweeps expired links on any lookup, but the markers stay for the day.
+db.verification = db.verification.filter((v) => !v.identifier.startsWith("reset-password:"));
+assert.equal((await ask("cap@example.com")).status, 200);
+assert.equal(emailerCalls.length, callsBefore, "still held after the links are swept away");
+assert.equal(results.at(-1), "held");
+// After 24 hours the markers are old and the account can ask again.
+for (const v of db.verification) if (v.identifier.startsWith("reset-sent:")) v.createdAt = new Date(Date.now() - (RESET_COUNT_WINDOW_SECONDS + 5) * 1000);
+assert.equal((await ask("cap@example.com")).status, 200);
+assert.equal(emailerCalls.length, callsBefore + 1, "a day later it sends again");
+assert.equal(results.at(-1), "sent");
 
 // ── 7. The per-IP limit: five asks from one address, then 429 (unknown emails, so nothing is sent).
 const ip = "198.51.100.9";
@@ -182,4 +206,4 @@ const noUrl = await sendResetEmail({ id: "u", email: "pw@example.com" }, "t", { 
 assert.equal(noUrl, "failed");
 assert.equal(emailerCalls.length, n);
 
-console.log("password-reset: same answer for every email, one live link, 5 per IP per 15 min, 3 per account per hour, one-hour single-use links, sessions revoked, Google-only gets a password");
+console.log("password-reset: same answer for every email, one live link, 5 per IP per 15 min, 3 per account per 24 hours, one-hour single-use links, sessions revoked, Google-only gets a password");

@@ -61,6 +61,7 @@ const deps = {
   googleOnly: () => false,
   dropOwnToken: async () => {},
   recentResets: async () => 0,
+  recordReset: async () => {},
   fetch: async (url, init) => {
     sent.push([String(url), init.body]);
     return new Response("{}", { status: 200 });

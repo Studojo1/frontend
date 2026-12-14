@@ -16,7 +16,7 @@ import { sendOtpSms, getVerificationSid, clearVerificationSid } from "./sms";
 import { verifyOtpCode } from "./verify";
 import { googleOnlyEnabled } from "./google-only";
 import { LAST_LOGIN_METHOD_COOKIE, authCookieConfig } from "./auth-cookies";
-import { RESET_REQUEST_LIMIT, passwordResetOptions } from "./password-reset";
+import { RESET_COUNT_WINDOW_SECONDS, RESET_REQUEST_LIMIT, passwordResetOptions } from "./password-reset";
 
 // Helper to generate IDs similar to better-auth (base64url encoded random bytes)
 // Browser-compatible implementation that works in both server and client
@@ -464,11 +464,20 @@ export const auth = betterAuth({
           .where(
             and(
               eq(schema.verification.value, userId),
-              like(schema.verification.identifier, "reset-password:%"),
-              gt(schema.verification.createdAt, new Date(Date.now() - 60 * 60 * 1000)),
+              like(schema.verification.identifier, "reset-sent:%"),
+              gt(schema.verification.createdAt, new Date(Date.now() - RESET_COUNT_WINDOW_SECONDS * 1000)),
             ),
           );
         return Number(row?.n ?? 0);
+      },
+      recordReset: async (userId) => {
+        await db.insert(schema.verification).values({
+          id: crypto.randomUUID(),
+          identifier: `reset-sent:${userId}:${crypto.randomUUID()}`,
+          value: userId,
+          // Kept for the whole window; better-auth sweeps rows only after expiresAt.
+          expiresAt: new Date(Date.now() + (RESET_COUNT_WINDOW_SECONDS + 60) * 1000),
+        });
       },
     }),
   },
