@@ -45,7 +45,9 @@ const fetchWithRetryWrapper = async (
   
   return fetchWithRetry(urlString, {
     ...requestInit,
-    maxRetries: /\/(sign-up|sign-in)\/email/.test(urlString) ? 1 : 3,
+    // One try for sign-in, sign-up and a reset email ask (RESET-ON, 14 Dec 2026): a retry after a slow answer would
+    // send a second reset email.
+    maxRetries: /\/(sign-up|sign-in)\/email|\/request-password-reset/.test(urlString) ? 1 : 3,
     timeout: 30 * 1000, // 30 seconds for auth requests
   });
 };

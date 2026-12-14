@@ -9,13 +9,14 @@ import {
   twoFactor,
 } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
-import { eq } from "drizzle-orm";
+import { and, count, eq, gt, like } from "drizzle-orm";
 import * as schema from "../../auth-schema";
 import db from "./db";
 import { sendOtpSms, getVerificationSid, clearVerificationSid } from "./sms";
 import { verifyOtpCode } from "./verify";
 import { googleOnlyEnabled } from "./google-only";
 import { LAST_LOGIN_METHOD_COOKIE, authCookieConfig } from "./auth-cookies";
+import { RESET_REQUEST_LIMIT, passwordResetOptions } from "./password-reset";
 
 // Helper to generate IDs similar to better-auth (base64url encoded random bytes)
 // Browser-compatible implementation that works in both server and client
@@ -447,7 +448,35 @@ export const auth = betterAuth({
     // GOOGLE_ONLY is on (app/lib/google-only.ts). Sign-in is never gated on a verified email.
     requireEmailVerification: false,
     disableSignUp: googleOnlyEnabled(),
-    // No sendResetPassword: better-auth cannot send a reset email (the owner: reset emails are paused).
+    // RESET-ON (14 Dec 2026, the owner: "yes do it"): the reset email, through the emailer as before the relaunch,
+    // one-hour links, every device signed out on reset (app/lib/password-reset.ts). The only email this app
+    // asks for; nothing else is unpaused.
+    ...passwordResetOptions({
+      emailerUrl: process.env.EMAILER_SERVICE_URL,
+      googleOnly: googleOnlyEnabled,
+      dropOwnToken: async (token) => {
+        await db.delete(schema.verification).where(eq(schema.verification.identifier, `reset-password:${token}`));
+      },
+      recentResets: async (userId) => {
+        const [row] = await db
+          .select({ n: count() })
+          .from(schema.verification)
+          .where(
+            and(
+              eq(schema.verification.value, userId),
+              like(schema.verification.identifier, "reset-password:%"),
+              gt(schema.verification.createdAt, new Date(Date.now() - 60 * 60 * 1000)),
+            ),
+          );
+        return Number(row?.n ?? 0);
+      },
+    }),
+  },
+  // Per client IP (the ingress's X-Forwarded-For), in each pod's memory. Every other path keeps better-auth's defaults.
+  rateLimit: {
+    customRules: {
+      "/request-password-reset": RESET_REQUEST_LIMIT,
+    },
   },
   // RELAUNCH (2 Nov 2026, the owner): no verification email. With no sendVerificationEmail better-auth has no way to
   // send one, and nothing asks it to.

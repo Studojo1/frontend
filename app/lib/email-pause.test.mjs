@@ -47,4 +47,36 @@ for (const [file, sig] of HELD) {
   }
 }
 
+// RESET-ON (14 Dec 2026, the owner: "yes do it"): the password reset email is the one exception. Its sender
+// (password-reset.ts) does not ask emailsPaused(), so it sends with EMAILS_PAUSED unset, but it can only ask
+// the emailer for the forgot-password email, which the emailer itself lets through its own pause. Every sender above
+// stays held, and the list of held senders may only grow.
+assert.equal(HELD.length, 4, "the held senders are unchanged");
+const resetSrc = readFileSync(new URL("./password-reset.ts", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+assert.doesNotMatch(resetSrc, /emailsPaused|EMAILS_PAUSED/, "the reset sender is not held by the pause");
+const { sendResetEmail } = await import("./password-reset.ts");
+const sent = [];
+const deps = {
+  emailerUrl: "http://emailer-service:8087",
+  googleOnly: () => false,
+  dropOwnToken: async () => {},
+  recentResets: async () => 0,
+  fetch: async (url, init) => {
+    sent.push([String(url), init.body]);
+    return new Response("{}", { status: 200 });
+  },
+};
+const realLog = console.info;
+console.info = () => {};
+try {
+  delete process.env.EMAILS_PAUSED;
+  assert.equal(emailsPaused(), true, "everything else is still paused");
+  assert.equal(await sendResetEmail({ id: "u1", email: "student@example.com" }, "t1", deps), "sent");
+  assert.deepEqual(sent, [["http://emailer-service:8087/v1/email/forgot-password", JSON.stringify({ email: "student@example.com" })]]);
+} finally {
+  console.info = realLog;
+  if (saved === undefined) delete process.env.EMAILS_PAUSED;
+  else process.env.EMAILS_PAUSED = saved;
+}
+
 console.log("email-pause: ok");

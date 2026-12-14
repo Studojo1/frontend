@@ -1,5 +1,6 @@
 // RELAUNCH (2 Nov 2026, the owner): no email to a student, not even by accident (no verification, welcome or reset),
 // email and password sign-up kept without verification, and GOOGLE_ONLY as one switch, off by default.
+// RESET-ON (14 Dec 2026, the owner: "yes do it"): the password reset email, and only it, is back (section 5).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -35,9 +36,13 @@ try {
   console.warn = realWarn;
 }
 
-// ── 2. better-auth: no verification email, no welcome, no reset sender; sign-up without verification.
+// ── 2. better-auth: no verification email, no welcome; sign-up without verification. The one sender is the reset's
+// (section 5), wired in from app/lib/password-reset.ts and nowhere else.
 const auth = code("lib/auth.ts");
-assert.doesNotMatch(auth, /sendVerificationEmail|sendResetPassword|sendTemplateEmail|publishEmailEvent|welcomeAfterCommit|welcome_new_user/);
+assert.doesNotMatch(auth, /sendVerificationEmail|sendTemplateEmail|publishEmailEvent|welcomeAfterCommit|welcome_new_user|sendChangeEmail|sendDeleteAccount|sendMagicLink|sendOTP: \(\{ email/);
+assert.doesNotMatch(auth, /sendResetPassword/, "no reset sender written inline: it comes from password-reset.ts");
+assert.equal((auth.match(/\.\.\.passwordResetOptions\(\{/g) ?? []).length, 1, "the reset options, once, inside emailAndPassword");
+assert.match(auth, /emailAndPassword: \{[\s\S]*?\.\.\.passwordResetOptions\(\{\n\s+emailerUrl: process\.env\.EMAILER_SERVICE_URL,/);
 assert.match(auth, /emailVerification: \{\n\s+sendOnSignUp: false,\n\s+sendOnSignIn: false,\n\s+\},/);
 assert.match(auth, /requireEmailVerification: false,\n\s+disableSignUp: googleOnlyEnabled\(\),/);
 assert.match(auth, /emailAndPassword: \{\n\s+enabled: true,/, "email and password stay on");
@@ -68,8 +73,23 @@ const files = [];
 })(join(APP, "routes"));
 for (const f of files) {
   const src = readFileSync(f, "utf8");
-  assert.doesNotMatch(src, /requestPasswordReset|resetPassword\(|changePassword\(currentPassword|getEmailPreferences|updateEmailPreferences|publishEmailEventFromClient|sendLinkedInConnectEmail|sendInternshipApplicationNotification/, f.slice(APP.length));
+  // RESET-ON: a reset is asked of better-auth (authClient.requestPasswordReset / authClient.resetPassword, section 5);
+  // the emailer client's bare calls and its import stay out of every route.
+  assert.doesNotMatch(src, /~\/lib\/emailer"|(^|[^.\w])requestPasswordReset\(|(^|[^.\w])resetPassword\(|changePassword\(currentPassword|getEmailPreferences|updateEmailPreferences|publishEmailEventFromClient|sendLinkedInConnectEmail|sendInternshipApplicationNotification/m, f.slice(APP.length));
+  const rel = f.slice(APP.length);
+  if (rel !== "routes/forgot-password.tsx") assert.doesNotMatch(src, /authClient\.requestPasswordReset\(/, `${rel}: only /forgot-password asks for a reset email`);
+  if (rel !== "routes/reset-password.tsx") assert.doesNotMatch(src, /authClient\.resetPassword\(/, `${rel}: only /reset-password sets a new password`);
 }
 assert.match(settings, /authClient\.changePassword\(\{ currentPassword, newPassword \}\)/, "a password change goes through better-auth, which sends no email");
 
-console.log("relaunch-email: no student email, sign-up without verification, GOOGLE_ONLY off by default");
+// ── 5. RESET-ON: the reset sender asks the emailer for its forgot-password email and nothing else: one fetch, to
+// /v1/email/forgot-password, with the email only. The emailer gate above (team events only, no student templates) is
+// unchanged, so the welcome and verification templates stay off.
+const reset = code("lib/password-reset.ts");
+assert.equal((reset.match(/fetch\)?\(/g) ?? []).length, 1, "one request");
+assert.deepEqual([...reset.matchAll(/\/v1\/email\/[a-z-]+/g)].map((m) => m[0]), ["/v1/email/forgot-password"]);
+assert.match(reset, /body: JSON\.stringify\(\{ email: user\.email \}\),/);
+assert.match(reset, /revokeSessionsOnPasswordReset: true,/);
+assert.doesNotMatch(reset, /sendTemplateEmail|publishEmailEvent|send-template|events/);
+
+console.log("relaunch-email: no student email but the password reset, sign-up without verification, GOOGLE_ONLY off by default");

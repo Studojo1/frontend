@@ -10,7 +10,8 @@ import { useRouteLoaderData } from "react-router";
 //   - /settings hides the password, passkey and two-factor sections.
 // Email sign-in stays open on the server either way, so nobody with a password is locked out of the API.
 //
-// No email goes to a student in either state (no verification, welcome or reset email, app/lib/auth.ts).
+// No verification or welcome email goes to a student in either state (app/lib/auth.ts). The password reset email
+// (RESET-ON, 14 Dec 2026) goes only with GOOGLE_ONLY off (app/lib/password-reset.ts).
 
 /** Whether a GOOGLE_ONLY value turns Google-only sign-in on. Pure, for tests. */
 export function googleOnlyFrom(value: string | null | undefined): boolean {

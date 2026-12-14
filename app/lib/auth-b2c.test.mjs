@@ -117,6 +117,24 @@ const PAGES = {
     calls: [/authClient\.twoFactor\.verifyTotp\(\{\n\s+code: code\.trim\(\),\n\s+trustDevice,\n\s+\}\)/, /navigate\("\/", \{ replace: true \}\);/, /disabled=\{submitting \|\| code\.length < 6\}/],
     classic: [],
   },
+  // RESET-ON (14 Dec 2026, the owner: "yes do it"): the forms are back, asking better-auth (app/lib/auth-client.ts),
+  // never the old browser call to the emailer through api.studojo.com (app/lib/emailer.ts).
+  "forgot-password": {
+    names: ["email"],
+    inputs: ["email"],
+    links: ["/auth?mode=signin", "/auth?mode=signin"],
+    marks: ['"error"', '"note"', '"shell"', '"shell"', '"switch"'],
+    calls: [/await authClient\.requestPasswordReset\(\{ email: email\.trim\(\) \}\);/, /<form onSubmit=\{handleSubmit\} className="space-y-4">/, /disabled=\{submitting \|\| !email\}/],
+    classic: [/const BTN_PRIMARY =\n\s+"rounded-2xl border-2 border-neutral-900 bg-purple-500 px-6 py-3 font-\['Satoshi'\] text-base font-medium leading-6 text-white shadow-\[4px_4px_0px_0px_rgba\(25,26,35,1\)\] transition-transform /],
+  },
+  "reset-password": {
+    names: ["confirmPassword", "password"],
+    inputs: [],
+    links: ["/auth?mode=signin", "/forgot-password"],
+    marks: ['"error"', '"shell"', '"shell"', '"switch"', '"warn"'],
+    calls: [/await authClient\.resetPassword\(\{ newPassword: password, token \}\);/, /navigate\("\/auth\?mode=signin"\);/, /<form onSubmit=\{handleSubmit\} className="space-y-4">/, /disabled=\{submitting \|\| !token \|\| !password \|\| !confirmPassword\}/],
+    classic: [/const BTN_PRIMARY =\n\s+"rounded-2xl border-2 border-neutral-900 bg-purple-500 px-6 py-3 /],
+  },
 };
 for (const [page, want] of Object.entries(PAGES)) {
   const text = read(`../routes/${page}.tsx`);
@@ -136,25 +154,18 @@ for (const [page, want] of Object.entries(PAGES)) {
   for (const re of [...want.calls, ...want.classic]) assert.match(text, re, `${page}: ${re}`);
 }
 
-// ---------- /forgot-password and /reset-password: the paused note (RELAUNCH, 2 Nov 2026) ----------
-// Reset emails are paused: both pages draw components/auth/reset-paused.tsx, a note and two links, with no form, no
-// field and no call to the emailer; with GOOGLE_ONLY on, both send the visitor to sign-in.
-const paused = read("../components/auth/reset-paused.tsx");
-assert.match(paused, /\n  const b2c = useSiteB2c\(\);\n/);
-for (const l of b2cLinesOf(paused)) {
-  assert.ok(PW_ALLOWED.some((re) => re.test(l)), `reset-paused.tsx: an unexpected B2C branch: ${l}`);
-  assert.doesNotMatch(l, BEHAVIOUR, `reset-paused: B2C changes behaviour: ${l}`);
-}
-assert.deepEqual(marksOf(paused).sort(), ['"note"', '"shell"']);
-assert.match(paused, /"Password reset emails are paused for a few days\. Write to admin@studojo\.com and we will reset it for you\."/);
-assert.doesNotMatch(paused, /<form|<input|onSubmit|fetch\(|emailer/, "the note sends nothing");
-assert.deepEqual(attrs(paused, /\bto="([^"]+)"/g), ["/auth?mode=signin"]);
+// ---------- /forgot-password and /reset-password: back on (RESET-ON, 14 Dec 2026) ----------
+// The paused note (components/auth/reset-paused.tsx) is gone. Both pages ask better-auth over /api/auth on the page's
+// own host, never the emailer client (app/lib/emailer.ts, a browser call to api.studojo.com); with GOOGLE_ONLY on,
+// both still send the visitor to sign-in. No page says reset emails are paused.
 for (const page of ["forgot-password", "reset-password"]) {
   const text = read(`../routes/${page}.tsx`);
-  assert.match(text, /<ResetPaused title="[^"]+" \/>/, page);
+  assert.match(text, /import \{ authClient \} from "~\/lib\/auth-client";/, page);
   assert.match(text, /if \(googleOnlyEnabled\(\)\) throw redirect\("\/auth\?mode=signin"\);/, page);
-  assert.doesNotMatch(text, /emailer|requestPasswordReset|resetPassword\(|<form/, `${page}: no reset email, no form`);
+  assert.match(text, /\{ name: "robots", content: "noindex" \}/, page);
+  assert.doesNotMatch(text, /~\/lib\/emailer|api\.studojo\.com|fetch\(|ResetPaused|paused/i, `${page}: better-auth only, no pause note`);
 }
+assert.doesNotMatch(src, /reset emails are paused|ResetPaused/i, "/auth no longer calls reset paused");
 
 // ---------- the CSS: the auth block of site-pages.css ----------
 // Every rule sits under html[data-sv2="auth"] .sv2-auth (so only these pages on B2C hosts), hides nothing and writes

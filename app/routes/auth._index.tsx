@@ -523,9 +523,9 @@ export default function Auth() {
           code === "PASSWORD_COMPROMISED"
             ? "This password has been found in a data breach. Please choose a different password."
             : code?.startsWith("USER_ALREADY_EXISTS")
-              ? // LOGIN-AUDIT: 85% of accounts are Google ones with no password, and reset emails are paused, so
-                // "use Forgot password" was a dead end for them.
-                "You already have an account with this email. If you signed up with Google, tap Continue with Google above. Otherwise sign in with your password."
+              ? // LOGIN-AUDIT: 85% of accounts are Google ones with no password, so Google comes first. RESET-ON (14 Dec
+                // 2026): Forgot password works again, for a Google account too (it sets a first password).
+                "You already have an account with this email. If you signed up with Google, tap Continue with Google above. Otherwise sign in with your password, or use Forgot password."
               : err.message ?? "Sign up failed";
         if (code?.startsWith("USER_ALREADY_EXISTS")) handleModeToggle("signin");
         setError(msg);
@@ -564,7 +564,7 @@ export default function Auth() {
         // LOGIN-AUDIT: better-auth answers INVALID_EMAIL_OR_PASSWORD for a Google-only account too (no credential row).
         setError(
           (err as { code?: string }).code === "INVALID_EMAIL_OR_PASSWORD"
-            ? "Wrong email or password. If you signed up with Google, tap Continue with Google above."
+            ? "Wrong email or password. If you signed up with Google, tap Continue with Google above. Forgot your password? Tap Forgot password to get a new one."
             : err.message ?? "Sign in failed",
         );
         // Track failed sign in

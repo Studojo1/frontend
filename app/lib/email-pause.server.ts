@@ -12,7 +12,10 @@
 // stays paused without a workflow change. Only EMAILS_PAUSED=0 sends again.
 //
 // Account emails (sign-in codes, verification, password reset) live in the
-// emailer service, paused there.
+// emailer service, whose own pause lets them through. This app asks it for
+// one of them only: the password reset email (RESET-ON, 14 Dec 2026, the
+// owner: "yes do it"; app/lib/password-reset.ts), which is why that
+// sender does not ask emailsPaused(). Nothing else here is unpaused.
 export function emailsPaused(): boolean {
   return (process.env.EMAILS_PAUSED ?? "").trim() !== "0";
 }
