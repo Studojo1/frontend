@@ -93,9 +93,15 @@ assert.match(route, /const redirectUrl = new URL\(redirectTo\);\n\s+redirectUrl\
 const page = readFileSync(new URL("../routes/auth._index.tsx", import.meta.url), "utf8");
 const m = /const getRedirectUrl = \(\): string => \{\n([\s\S]*?)\n  \};\n/.exec(page);
 assert.ok(m, "getRedirectUrl is where it was");
-const getRedirectUrl = (origin, value) => {
+// LOGIN-FIX (14 Dec 2026): with no ?redirect it goes into the product (/b2cnew) when this deploy has one (PRODUCT_ORIGIN).
+const getRedirectUrl = (origin, value, product = "") => {
   const searchParams = new URLSearchParams(value === null ? "" : `redirect=${encodeURIComponent(value)}`);
-  return new Function("searchParams", "window", m[1])(searchParams, { location: { origin } });
+  return new Function("searchParams", "window", "productOrigin", "PRODUCT_LEGACY_BASE", m[1])(
+    searchParams,
+    { location: { origin } },
+    () => product,
+    "/b2cnew",
+  );
 };
 const here = "https://studojo.com";
 for (const [value, want] of [
@@ -121,6 +127,8 @@ for (const [value, want] of [
   ["https://studojo.com/.//evil.com", "/"],
 ]) {
   assert.equal(getRedirectUrl(here, value), want, JSON.stringify(value));
+  // With a product, only the missing ?redirect changes: an unsafe one still falls back to "/".
+  assert.equal(getRedirectUrl(here, value, "https://platform.studojo.com"), value === null ? "/b2cnew" : want, JSON.stringify(value));
 }
 
 console.log("share-token-target: ok");
