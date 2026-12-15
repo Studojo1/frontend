@@ -41,6 +41,19 @@ const TYPE_COLORS: Record<ReportType, string> = {
 };
 
 const REPORTS = [
+  // SEO day 50 (15 Dec 2026): fresher hiring outlook for 2027 (Naukri JobSpeak, PLFS, ManpowerGroup Q1 2027)
+  {
+    slug: "fresher-hiring-outlook-india-2027",
+    publishDate: "2026-12-15",
+    title: "Fresher Hiring in India, the Outlook for 2027: What the Latest Data Says",
+    subtitle: "Freshers · 2027",
+    excerpt: "Naukri says fresher hiring rose 15% in October 2026, 71% of employers in a vendor survey plan to add staff in January to March 2027, and youth unemployment is still 14.7%. What it means for the 2027 batch.",
+    category: "Career",
+    type: "Sector" as ReportType,
+    date: "December 2026",
+    findings: 5,
+    badge: "New",
+  },
   // SEO-W4 11-12 Dec 2026: start (data reports from the Studojo Jobs Index, 16 November to 4 December 2026)
   {
     slug: "internships-karnataka-2026",
