@@ -416,6 +416,8 @@ html[data-sv2="hiring"] .svb-chip:hover { background: var(--sv-fill-hover); tran
 html[data-sv2="hiring"] .svb-chip:has(input:focus-visible) { outline: 2px solid var(--sv-purple); outline-offset: 2px; }
 html[data-sv2="hiring"] .svb-chip-on, html[data-sv2="hiring"] .svb-chip-on:hover { background: var(--sv-purple-strong); color: #fff; }
 html[data-sv2="hiring"] .svb-chip:has(input:disabled) { opacity: .6; pointer-events: none; }
+/* the "All roles" / "All levels" shortcut: lilac until picked */
+html[data-sv2="hiring"] .svb-chip-all:not(.svb-chip-on) { background: var(--sv-lilac); }
 /* consent */
 html[data-sv2="hiring"] .svb-consent { display: flex; align-items: flex-start; gap: 12px; font-size: 15.5px; line-height: 1.45; color: var(--sv-ink); cursor: pointer; }
 html[data-sv2="hiring"] .svb-consent input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--sv-purple-strong); cursor: pointer; }

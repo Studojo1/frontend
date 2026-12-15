@@ -5,16 +5,22 @@
 // unit tested in app/lib/b2b-hiring.test.mjs.
 
 export const B2B_SIZES = ["1-10", "11-50", "51-200", "201-1,000", "1,000+"] as const;
+// HR's own words for the teams (owner, 15 Dec, round 2: "very HR-centric, so an HR understands").
 export const B2B_ROLES = [
-  "Engineering", "Product", "Design", "Data", "Sales", "Marketing", "Operations", "Finance", "HR", "Other",
+  "Tech / Engineering", "Product", "Design", "Data / Analytics", "Sales / BD", "Marketing", "Operations",
+  "Finance / Accounts", "HR / Recruitment", "Customer Support", "Other",
 ] as const;
 // Interns and freshers first: most people on Stu are students and new graduates, so those are the roles we can fill.
-export const B2B_LEVELS = ["Intern", "Fresher", "1-3 yrs", "3-5 yrs", "5+ yrs"] as const;
+export const B2B_LEVELS = ["Interns", "Freshers (0-1 yr)", "1-3 years", "3-5 years", "5+ years"] as const;
 export const B2B_HIRES = ["1-5", "6-20", "21-50", "51-200", "200+"] as const;
+// "Pan-India" is one answer (any city), not a shortcut for the list: it also covers cities not shown. The page
+// clears the single cities when it is picked and drops it when a single city is picked.
+export const B2B_PAN_INDIA = "Pan-India";
+export const B2B_REMOTE = "Remote / WFH";
 export const B2B_CITIES = [
-  "Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Pune", "Chennai", "Kolkata", "Ahmedabad", "Remote",
+  B2B_PAN_INDIA, B2B_REMOTE, "Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Pune", "Chennai", "Kolkata", "Ahmedabad",
 ] as const;
-export const B2B_NEXT = ["Hiring now", "Within 3 months", "In 3-6 months", "Just exploring"] as const;
+export const B2B_NEXT = ["Hiring now", "In the next 3 months", "In 3-6 months", "Not right now"] as const;
 
 // Personal mailboxes: the list is for companies, so a company address is required (it is also what makes the count
 // mean something).
@@ -45,6 +51,21 @@ export type B2bHiringCheck = { ok: true; value: B2bHiringInput } | { ok: false; 
 export function isFreeMail(email: string): boolean {
   const domain = (email.split("@")[1] || "").trim().toLowerCase();
   return FREE_MAIL.has(domain);
+}
+
+/** The company domain of a work email ("" for a personal mailbox), to fill in the website for them. */
+export function emailSite(email: string): string {
+  const e = email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || isFreeMail(e)) return "";
+  return siteHost(e.split("@")[1]);
+}
+
+/** Pan-India and single cities exclude each other; Remote / WFH goes with either. `next` is the list after a tap. */
+export function tidyLocations(prev: string[], next: string[]): string[] {
+  const added = next.find((c) => !prev.includes(c));
+  if (added === B2B_PAN_INDIA) return next.filter((c) => c === B2B_PAN_INDIA || c === B2B_REMOTE);
+  if (added && added !== B2B_REMOTE) return next.filter((c) => c !== B2B_PAN_INDIA);
+  return next;
 }
 
 /** "acme.com", "www.acme.com/careers", "https://acme.in" -> "acme.com" style bare host, or "" when it is not a site. */
@@ -87,19 +108,19 @@ export function checkB2bHiring(body: unknown): B2bHiringCheck {
     consent: b.consent === true,
   };
   if (!value.name) return { ok: false, field: "name", error: "Please add your name." };
-  if (!value.title) return { ok: false, field: "title", error: "Please add your job title." };
+  if (!value.title) return { ok: false, field: "title", error: "Please add your designation." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.workEmail))
     return { ok: false, field: "workEmail", error: "That email address does not look right." };
   if (isFreeMail(value.workEmail))
-    return { ok: false, field: "workEmail", error: "Please use your company email. This list is for companies." };
+    return { ok: false, field: "workEmail", error: "Please use your official company email ID, not Gmail or Yahoo." };
   if (!value.website) return { ok: false, field: "website", error: "Please add your company website, like acme.com." };
   if (!value.companySize) return { ok: false, field: "companySize", error: "Please pick your company size." };
-  if (!value.roles.length) return { ok: false, field: "roles", error: "Pick at least one kind of role." };
-  if (!value.levels.length) return { ok: false, field: "levels", error: "Pick at least one level." };
-  if (!value.hiresPerYear) return { ok: false, field: "hiresPerYear", error: "Please pick how many you hire a year." };
+  if (!value.roles.length) return { ok: false, field: "roles", error: "Pick the roles you hire for, or All roles." };
+  if (!value.levels.length) return { ok: false, field: "levels", error: "Pick the experience level, or All levels." };
+  if (!value.hiresPerYear) return { ok: false, field: "hiresPerYear", error: "Please pick roughly how many people you hire a year." };
   if (!value.locations.length && !value.otherCity)
-    return { ok: false, field: "locations", error: "Pick at least one city, or Remote." };
-  if (!value.nextHire) return { ok: false, field: "nextHire", error: "Please pick when you hire next." };
-  if (!value.consent) return { ok: false, field: "consent", error: "Please tick the box so we can email you." };
+    return { ok: false, field: "locations", error: "Pick a job location, or Pan-India." };
+  if (!value.nextHire) return { ok: false, field: "nextHire", error: "Please pick when you are hiring." };
+  if (!value.consent) return { ok: false, field: "consent", error: "Please tick the box so we can email you candidates." };
   return { ok: true, value };
 }
