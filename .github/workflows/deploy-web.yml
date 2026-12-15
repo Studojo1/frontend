@@ -220,6 +220,11 @@ jobs:
           if [ "$NS" = "studojo" ]; then
             REFS='[{"name": "META_TEST_EVENT_CODE", "valueFrom": {"secretKeyRef": {"name": "app-secrets", "key": "meta-test-event-code", "optional": true}}}]'
           fi
+          # B2B HIRING (15 Dec 2026, the owner: studojo.com and studojo.pro write ONE table), staging only: a production
+          # login limited to b2b_hiring_waitlist (app/lib/b2b-hiring.server.ts). Production uses its own DATABASE_URL.
+          if [ "$NS" = "staging" ]; then
+            REFS='[{"name": "B2B_HIRING_DATABASE_URL", "valueFrom": {"secretKeyRef": {"name": "app-secrets", "key": "b2b-hiring-database-url", "optional": true}}}]'
+          fi
           jq --arg img "$IMAGE" --argjson drop "$(cat k8s/web/retired-env.json)" \
             --argjson set "$SET" --argjson defaults "$DEFAULTS" --argjson refs "$REFS" \
             -f k8s/web/deployment-from-frontend.jq "$RUNNER_TEMP/frontend.json" > "$RUNNER_TEMP/web.json"

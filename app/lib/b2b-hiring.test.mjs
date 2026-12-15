@@ -1,5 +1,6 @@
 // B2B HIRING LIST (15 Dec 2026): the checks behind /b2b/hiring and /api/b2b-hiring.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { checkB2bHiring, emailSite, isFreeMail, siteHost, tidyLocations } from "./b2b-hiring.ts";
 
 const good = {
@@ -54,5 +55,14 @@ assert.deepEqual(tidyLocations(["Pan-India"], ["Pan-India", "Mumbai"]), ["Mumbai
 assert.deepEqual(tidyLocations(["Pan-India"], ["Pan-India", "Remote / WFH"]), ["Pan-India", "Remote / WFH"]);
 assert.deepEqual(tidyLocations(["Pune", "Mumbai"], ["Mumbai"]), ["Mumbai"]);
 assert.equal(checkB2bHiring({ ...good, locations: ["Pan-India"] }).ok, true);
+
+// ONE TABLE (15 Dec 2026): staging writes production's table through its own limited login, production uses
+// DATABASE_URL; the server module reads B2B_HIRING_DATABASE_URL and never creates the table where it exists.
+const ROOT = new URL("../../", import.meta.url).pathname;
+const wf = readFileSync(`${ROOT}.github/workflows/deploy-web.yml`, "utf8");
+assert.match(wf, /if \[ "\$NS" = "staging" \]; then\n\s+REFS='\[\{"name": "B2B_HIRING_DATABASE_URL", "valueFrom": \{"secretKeyRef": \{"name": "app-secrets", "key": "b2b-hiring-database-url", "optional": true\}\}\}\]'/);
+const server = readFileSync(`${ROOT}app/lib/b2b-hiring.server.ts`, "utf8");
+assert.match(server, /process\.env\.B2B_HIRING_DATABASE_URL/);
+assert.match(server, /to_regclass\('public\.b2b_hiring_waitlist'\)/);
 
 console.log("b2b-hiring: ok");

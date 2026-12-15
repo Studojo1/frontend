@@ -25,8 +25,12 @@ export async function action({ request }: Route.ActionArgs) {
     return Response.json({ error: check.error, field: check.field }, { status: 400 });
   }
 
+  // studojo.com and studojo.pro write the same table (b2b-hiring.server.ts), so the source names the site too.
+  const site = (request.headers.get("host") || new URL(request.url).host).split(":")[0].replace(/^www\./, "");
+  const source = `${String(body?.source || "b2b-hiring").slice(0, 60)}@${site.slice(0, 60)}`;
+
   try {
-    await saveB2bHiring(check.value, String(body?.source || "b2b-hiring").slice(0, 60));
+    await saveB2bHiring(check.value, source);
   } catch (e) {
     // Never show a stack trace on a public page.
     console.error("[b2b-hiring] save failed", e);
