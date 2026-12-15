@@ -63,7 +63,7 @@ export function siteStartHref(search: string | null | undefined, held?: URLSearc
   return `${STU_JOIN}?${out}`;
 }
 
-export type Sv2Page = "blog" | "reports" | "report" | "legal" | "contact" | "about" | "auth" | "profile" | "account" | "tool" | "error";
+export type Sv2Page = "blog" | "reports" | "report" | "legal" | "contact" | "about" | "auth" | "profile" | "account" | "tool" | "hiring" | "error";
 
 /**
  * Which SITE-V2 page a path is, or null for a path that keeps its own look (the homepage, the retired products, the
@@ -79,6 +79,8 @@ export function sv2PageFor(pathname: string): Sv2Page | null {
   if (p === "/about") return "about";
   // EMAILER (11 Nov 2026): the free tools (/tools/emailer and its share pages) wear the site's look.
   if (p === "/tools" || p.startsWith("/tools/")) return "tool";
+  // B2B HIRING LIST (15 Dec 2026): the companies' waitlist form.
+  if (p === "/b2b/hiring") return "hiring";
   if (p === "/auth" || p.startsWith("/auth/") || p === "/forgot-password" || p === "/reset-password") return "auth";
   // The account pages keep their own body but wear the site header (QA-FIX, 2 Nov 2026: without the SITE-V2 stylesheet
   // the header rendered unstyled at 1440 px).

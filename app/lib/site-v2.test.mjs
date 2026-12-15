@@ -36,6 +36,8 @@ for (const [p, kind] of [
   ["/settings", "account"], ["/settings/", "account"], ["/account/delete", "account"],
   // EMAILER (11 Nov 2026): the free email writer and its share pages.
   ["/tools/emailer", "tool"], ["/tools/emailer/", "tool"], ["/tools/emailer/s/abc123", "tool"],
+  // B2B HIRING LIST (15 Dec 2026): the companies' waitlist form.
+  ["/b2b/hiring", "hiring"], ["/b2b/hiring/", "hiring"],
 ]) assert.equal(sv2PageFor(p), kind, p);
 {
   const { mainHref } = await import("../components/site-b2c/site-links.ts");

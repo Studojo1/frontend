@@ -384,3 +384,66 @@ html[data-sv2="about"] .sva-star .sv-lead { max-width: 640px; margin-top: 6px; }
   html[data-sv2="about"] .sva-markets { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
 }
 /* ===== end legal, contact, about, error (pages agent) ===== */
+
+/* B2B HIRING LIST (routes/b2b.hiring.tsx, 15 Dec 2026): the companies' waitlist. The contact page's card form and
+   fields, choice chips (real radio and checkbox inputs under the labels), a "how it works" column. Display headings
+   and the button lowercased, as on contact. */
+html[data-sv2="hiring"] .svb :is(.sv-h1, .sv-h3, .svb-step-t, .svb-submit) { text-transform: lowercase; }
+html[data-sv2="hiring"] .svb .sv-pagehead { padding-bottom: 36px; }
+html[data-sv2="hiring"] .svb-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; padding-bottom: 64px; }
+html[data-sv2="hiring"] .svb-form { padding: 24px 20px 24px; }
+html[data-sv2="hiring"] .svb-form > .sv-h3 { font-size: 22px; }
+html[data-sv2="hiring"] .svb-sub { margin: 4px 0 22px; font-size: 14.5px; color: var(--sv-faint); }
+html[data-sv2="hiring"] .svb-fields { display: grid; gap: 22px; }
+html[data-sv2="hiring"] .svb-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+html[data-sv2="hiring"] .svb-fields fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+html[data-sv2="hiring"] .svb-fields :is(label, legend):not(.svb-chip):not(.svb-consent) { display: block; margin-bottom: 8px; padding: 0; font-family: var(--sv-sans); font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--sv-ink); }
+html[data-sv2="hiring"] .svb-hint { margin-left: 6px; font-weight: 400; color: var(--sv-faint); }
+html[data-sv2="hiring"] .svb-fields :is(input[type="text"], input[type="email"]) { display: block; width: 100%; min-height: 50px; padding: 12px 16px; border: var(--sv-bw) solid var(--sv-ink-e); border-radius: 14px;
+  background: #fff; color: var(--sv-ink); font-family: var(--sv-sans); font-size: 16px; line-height: 1.45; box-shadow: inset 0 1px 2px rgba(23, 23, 23, .04); outline: 2px solid transparent; outline-offset: 2px;
+  transition: border-color var(--sv-ease), outline-color var(--sv-ease); }
+html[data-sv2="hiring"] .svb-fields :is(input[type="text"], input[type="email"])::placeholder { color: #aaa5b3; }
+html[data-sv2="hiring"] .svb-fields :is(input[type="text"], input[type="email"]):focus { outline: 2px solid var(--sv-purple); outline-offset: 2px; }
+html[data-sv2="hiring"] .svb-fields :is(input[type="text"], input[type="email"]):disabled { background-color: #faf9fc; color: var(--sv-faint); }
+html[data-sv2="hiring"] .svb-other { margin-top: 10px; }
+/* chips */
+html[data-sv2="hiring"] .svb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-sv2="hiring"] .svb-chip { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; border: var(--sv-bw) solid var(--sv-ink-e); border-radius: 999px;
+  background: #fff; color: var(--sv-ink); font-family: var(--sv-sans); font-size: 15px; font-weight: 500; line-height: 1; cursor: pointer; user-select: none;
+  box-shadow: 2px 2px 0 var(--sv-ink-e); transition: var(--sv-states); }
+html[data-sv2="hiring"] .svb-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+html[data-sv2="hiring"] .svb-chip:hover { background: var(--sv-fill-hover); transform: var(--sv-lift); box-shadow: 3px 3px 0 var(--sv-ink-e); }
+html[data-sv2="hiring"] .svb-chip:has(input:focus-visible) { outline: 2px solid var(--sv-purple); outline-offset: 2px; }
+html[data-sv2="hiring"] .svb-chip-on, html[data-sv2="hiring"] .svb-chip-on:hover { background: var(--sv-purple-strong); color: #fff; }
+html[data-sv2="hiring"] .svb-chip:has(input:disabled) { opacity: .6; pointer-events: none; }
+/* consent */
+html[data-sv2="hiring"] .svb-consent { display: flex; align-items: flex-start; gap: 12px; font-size: 15.5px; line-height: 1.45; color: var(--sv-ink); cursor: pointer; }
+html[data-sv2="hiring"] .svb-consent input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--sv-purple-strong); cursor: pointer; }
+/* errors and the button */
+html[data-sv2="hiring"] .svb-err { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: #b42318; }
+html[data-sv2="hiring"] .svb-result { padding: 12px 14px; border-radius: 14px; background: #fef5f5; border: 1px solid rgba(220, 38, 38, .22); color: #b42318; font-size: 15px; line-height: 1.45; }
+html[data-sv2="hiring"] .svb-submit { width: 100%; margin-top: 4px; height: 54px; font-size: 17px; }
+html[data-sv2="hiring"] .svb-submit:disabled { opacity: .6; pointer-events: none; }
+/* after joining */
+html[data-sv2="hiring"] .svb-done { display: grid; justify-items: start; gap: 14px; }
+html[data-sv2="hiring"] .svb-done .sv-body strong { color: var(--sv-ink); font-weight: 500; }
+/* how it works */
+html[data-sv2="hiring"] .svb-side { display: grid; gap: 12px; }
+html[data-sv2="hiring"] .svb-side > .sv-h3 { margin: 4px 0 4px; font-size: 22px; }
+html[data-sv2="hiring"] .svb-step { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; box-shadow: var(--sv-hard); }
+html[data-sv2="hiring"] .svb-step > div { min-width: 0; padding-top: 1px; }
+html[data-sv2="hiring"] .svb-step-t { margin: 0 0 3px; font-family: var(--sv-sans); font-size: 16px; font-weight: 500; letter-spacing: -0.01em; color: var(--sv-ink); }
+html[data-sv2="hiring"] .svb-step-d { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--sv-muted); }
+@media (min-width: 641px) {
+  html[data-sv2="hiring"] .svb-form { padding: 32px 32px 30px; }
+  html[data-sv2="hiring"] .svb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-sv2="hiring"] .svb-submit { justify-self: start; width: auto; padding: 0 30px; }
+}
+@media (min-width: 961px) {
+  html[data-sv2="hiring"] .svb-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
+  html[data-sv2="hiring"] .svb-side { position: sticky; top: calc(var(--sv-hdr) + 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-sv2="hiring"] .svb-chip, html[data-sv2="hiring"] .svb-fields input { transition: none; }
+  html[data-sv2="hiring"] .svb-chip:hover { transform: none; }
+}

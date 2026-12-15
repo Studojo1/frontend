@@ -17,7 +17,7 @@ export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
  * list: a word only one side knows gives a student a page that never opens.
  */
 export const RESERVED: ReadonlySet<string> = new Set(
-  `about account admin api apidashboard apidocs app assets assignments auth autoapply b2cnew blog bob brand build
+  `about account admin api apidashboard apidocs app assets assignments auth autoapply b2b b2cnew blog bob brand build
 campus-ambassador careers cc clips connect-linkedin contact content crm dashboard docs dojos explore extension
 extension-auth favicon flow fonts forgot-password go help home humanizer images insider install-extension internships jernew
 join jrs legal linkedin lkot login logout maps mcpdocs media mesa meta msl my-applications new no-one-is-hiring official

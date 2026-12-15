@@ -71,6 +71,7 @@ export const PUBLIC_FORM_PATHS = new Set([
   "/api/webinar-register",
   "/api/webinar-confirm",
   "/api/webinar-ref-code",
+  "/api/b2b-hiring",
 ]);
 
 function getEndpointType(path: string): string {
