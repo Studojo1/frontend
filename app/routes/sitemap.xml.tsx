@@ -141,6 +141,7 @@ export async function loader() {
     { loc: "/reports/internships-pune-2026", publishDate: "2026-11-11" },
     { loc: "/reports/internships-indore-2026", publishDate: "2026-11-18" },
     { loc: "/reports/summer-internships-2027-india", publishDate: "2026-11-26" },
+    { loc: "/reports/fresher-hiring-outlook-india-2027", publishDate: "2026-12-15" },
     // SEO-BULK 11 Nov 2026: start
     { loc: "/reports/studojo-jobs-index-october-2026", publishDate: "2026-11-11" },
     { loc: "/reports/fresher-salary-india-2026", publishDate: "2026-11-11" },
