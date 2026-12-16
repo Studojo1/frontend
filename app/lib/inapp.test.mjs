@@ -261,7 +261,7 @@ assert.equal(escapePlan(WA).sure, false);
   assert.match(esc, /const ESCAPE_WAIT_MS = 1_500;/);
   assert.match(esc, /Can&apos;t talk right now\? Set up by typing instead/);
   assert.match(esc, /Try here anyway/);
-  assert.match(esc, /\(!plan\.sure \|\| plan\.app === "instagram"\) &&/, "Try here anyway where the app is a guess, and in Instagram after a failed escape");
+  assert.match(esc, /plan\.app !== "facebook" && plan\.app !== "messenger" &&/, "Try here anyway everywhere but Facebook and Messenger (ALL-APPS: nobody newly escaped is stuck)");
   // The homepage's start link is a link to /join, so the listener sees it (start.tsx StartLink).
   assert.match(read("components/home-v3/start.tsx"), /href=\{a\.href\}[\s\S]{0,200}data-start=\{place\}/);
 }

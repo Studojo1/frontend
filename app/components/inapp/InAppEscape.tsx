@@ -230,7 +230,9 @@ function Sheet({ open, onClose, onStay }: { open: Open; onClose: () => void; onS
           <a href={typed}>Can&apos;t talk right now? Set up by typing instead</a>
           {/* IG-TAP: sign-up and the call do work in Instagram's browser for some (15 Nov: 55.5% of those who signed up
               there finished the call), so after a tap's escape did not open the phone's browser they may go on there. */}
-          {(!plan.sure || plan.app === "instagram") && (
+          {/* ALL-APPS (16 Dec 2026): every app but Facebook and Messenger (escaped on Android since 16 Nov) keeps a way to go on
+              here, so nobody the new escape reaches is worse off if their app will not open the phone's browser. */}
+          {plan.app !== "facebook" && plan.app !== "messenger" && (
             <button type="button" onClick={onStay}>
               Try here anyway
             </button>
