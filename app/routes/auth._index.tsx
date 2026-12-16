@@ -11,6 +11,7 @@ import { useGoogleOnly } from "~/lib/google-only";
 import { leavesByFullLoad } from "~/lib/other-apps";
 import { PRODUCT_LEGACY_BASE, authOnMainSite, mainOrigin, productOrigin } from "~/lib/product-origin";
 import { chromeIntentUrl, detectInAppBrowser, isAndroid, type InAppBrowser } from "~/lib/in-app-browser";
+import { autoGoogleAsked, inAppOf } from "~/lib/inapp";
 import { capturePostHog, featureFlagEnabled } from "~/lib/posthog";
 import { signupReported, trackSignedUpOnce } from "~/lib/analytics";
 import { ResumeFirstCard } from "~/components/outreach/ResumeFirstCard";
@@ -123,6 +124,10 @@ const IN_APP_DISMISSED_KEY = "sj_in_app_prompt_dismissed";
  * Instagram"): the EX-06 prompt to open the page in the phone's browser is off, like the escape sheet it used to give
  * way to (components/inapp/InAppEscape.tsx ESCAPE_ON). True shows it again. in_app still goes on the funnel steps. */
 const IN_APP_PROMPT_ON = false;
+
+/** ARRIVE-TEST: how long the page shows before Google starts by itself, and the tab's note that it already did. */
+const AUTO_GOOGLE_WAIT_MS = 700;
+const AUTO_GOOGLE_DONE_KEY = "stu_auto_google_done";
 
 // Read at call time: the user agent only exists in the browser.
 const inAppNow = (): InAppBrowser =>
@@ -586,13 +591,13 @@ export default function Auth() {
     setSubmitting(false);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (auto = false) => {
     // LOGIN-AUDIT: one start at a time. Each tap made a new state and overwrote the state cookie (prod: 3 starts in
     // 2 s), and better-auth allows 3 /sign-in/* calls per 10 s per address, so a 4th tap got a 429 that nobody read.
     if (googleBusy) return;
     setGoogleBusy(true);
     setError(null);
-    logFunnelStep("auth_google_click", { in_app: inAppNow(), info: mode });
+    logFunnelStep("auth_google_click", { in_app: inAppNow(), info: auto ? `${mode}_auto` : mode });
     // Track Google sign in attempt
     capturePostHog("auth_sign_in", {
       login_method: "google",
@@ -617,6 +622,30 @@ export default function Auth() {
       setGoogleBusy(false);
     }
   };
+
+  // ARRIVE-TEST (16 Dec 2026): a visit out of an app's browser sent here with ?go=google (lib/inapp.ts arrivalVariant
+  // "auth", home-v3/start.tsx) starts Google by itself, this page and its notice shown first for a moment. Once a tab
+  // (sessionStorage), so Back from Google shows this page as it is, Google and email both there, instead of starting
+  // again. Never in an app's browser (Google refuses sign-in there).
+  const autoGoogle = useRef(false);
+  useEffect(() => {
+    if (autoGoogle.current || !autoGoogleAsked(window.location.search) || inAppOf(navigator.userAgent) !== "none") return;
+    autoGoogle.current = true;
+    const t = window.setTimeout(() => {
+      try {
+        if (sessionStorage.getItem(AUTO_GOOGLE_DONE_KEY) === "1") return;
+        sessionStorage.setItem(AUTO_GOOGLE_DONE_KEY, "1");
+      } catch {
+        return;
+      }
+      void handleGoogleSignIn(true);
+    }, AUTO_GOOGLE_WAIT_MS);
+    return () => {
+      window.clearTimeout(t);
+      autoGoogle.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePasskeySignIn = async () => {
     setError(null);

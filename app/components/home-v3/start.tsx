@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigate } from "react-router";
 import { useSignedIn } from "../home-b2c/cta";
 import { DESK, homeSignIn, JOIN_LINE, joinHref, type Stage } from "./agent";
-import { ARRIVE_CARD, ARRIVE_KEY } from "~/lib/inapp";
+import { ARRIVE_CARD, ARRIVE_KEY, arrivalVariant, autoGoogleHref } from "~/lib/inapp";
+import { parseCookies, validVisitorId, VISITOR_COOKIE } from "~/lib/journey";
+import { sendJourney } from "~/lib/journey-pages";
 import { Arrow, Mic } from "./icons";
 import { CALL_HASH, lockScroll, unlockScroll, type ScrollLock } from "./call-lock";
 import { fetchLine, unlockAudio, useSpoken } from "./useSpoken";
@@ -150,13 +152,31 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   // the takeover on the sign-up card at once. A browser plays sound only after a tap on the page, so Stu cannot speak on
   // arrival: the card shows his line written out, and the one tap left is the sign-up itself. Signed out only.
   const cardArrival = useRef(new URLSearchParams(search).get(ARRIVE_KEY) === ARRIVE_CARD);
+  // ARRIVE-TEST (16 Dec 2026, the owner: "it is okay for it to land on the sign up page rather than landing once again on
+  // the landing page"): half the arrivals, by visitor id (lib/inapp.ts arrivalVariant), skip the card and go straight to
+  // /auth, which starts Google by itself; the other half get the card as before. signup_arrival says which, so the two
+  // halves' sign-ups can be compared (6 to 15 Dec: 86% of the Instagram joiners who reached a real browser and did not
+  // sign up never tapped the card).
   useEffect(() => {
     if (!cardArrival.current) return;
     cardArrival.current = false;
     if (signedIn) return;
+    let vid: string | null = null;
+    try {
+      const v = parseCookies(document.cookie).get(VISITOR_COOKIE);
+      vid = validVisitorId(v) ? v : null;
+    } catch {
+      vid = null;
+    }
+    const variant = arrivalVariant(vid);
+    sendJourney({ step: "signup_arrival", path: window.location.pathname, variant });
+    if (variant === "auth") {
+      window.location.replace(autoGoogleHref(signIn));
+      return;
+    }
     go("signup");
     openCall(null);
-  }, [go, openCall, signedIn]);
+  }, [go, openCall, signedIn, signIn]);
 
   // A visit that lands on #stu (a reload, a shared link) starts on the page itself: the entry is dropped.
   const landed = useRef(location.hash === CALL_HASH);

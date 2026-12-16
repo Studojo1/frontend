@@ -287,11 +287,11 @@ export function isJoinHref(href: string, pageOrigin: string, productOrigin: stri
  * (the steps shown: why manual or timeout). Their props: path, app (inapp.ts INAPP_APPS), os, cta, how, why; the
  * server adds device and inapp as on every row.
  */
-export const BEACON_STEPS = ["clicked_join", "page_view", "page_engaged", "inapp_seen", "inapp_escape_tried", "inapp_escape_sheet"] as const;
+export const BEACON_STEPS = ["clicked_join", "page_view", "page_engaged", "inapp_seen", "inapp_escape_tried", "inapp_escape_sheet", "signup_arrival"] as const;
 export type BeaconStep = (typeof BEACON_STEPS)[number];
 
 export type Device = "mobile" | "tablet" | "desktop";
-export type InApp = "instagram" | "facebook" | "linkedin" | "whatsapp" | "other" | "none";
+export type InApp = "instagram" | "facebook" | "linkedin" | "whatsapp" | "x" | "other" | "none";
 
 /**
  * Phone, tablet or computer, from the user agent. `touch` is the browser's own hint (navigator.maxTouchPoints > 1):
@@ -318,7 +318,9 @@ export function inAppOf(ua: string | null | undefined): InApp {
   if (/FBAN|FBAV|FB_IAB|FB4A|FBIOS|FBLC\/|Messenger/.test(s)) return "facebook";
   if (/LinkedInApp/i.test(s)) return "linkedin";
   if (/WhatsApp/i.test(s)) return "whatsapp";
-  if (/Twitter|Snapchat|Telegram|BytedanceWebview|musical_ly|TikTok|\bLine\/|Pinterest|GSA\/|Barcelona|MicroMessenger|; wv\)/i.test(s)) return "other";
+  // ALL-APPS (16 Dec 2026): X apart from the other web views, as inapp.ts does.
+  if (/Twitter/i.test(s)) return "x";
+  if (/Snapchat|Telegram|BytedanceWebview|musical_ly|TikTok|\bLine\/|Pinterest|GSA\/|Barcelona|MicroMessenger|; wv\)/i.test(s)) return "other";
   if (/iPhone|iPad|iPod/.test(s) && /AppleWebKit/.test(s) && !/Safari\//.test(s)) return "other";
   return "none";
 }
@@ -423,6 +425,11 @@ export function cleanBeacon(body: unknown): Beacon | null {
     props.nav = typeof b.nav === "string" && NAVS.has(b.nav) ? b.nav : "load";
     const ref = props.nav === "load" ? cleanRef(b.ref) : null;
     if (ref) props.ref = ref;
+  } else if (step === "signup_arrival") {
+    // ARRIVE-TEST (16 Dec 2026): a visit out of an app's browser (?stu=card) and which first screen it was given.
+    if (b.variant !== "card" && b.variant !== "auth") return null;
+    props.path = path;
+    props.variant = b.variant;
   } else if (step === "inapp_seen" || step === "inapp_escape_tried" || step === "inapp_escape_sheet") {
     // INAPP: the app and os the browser read, each from its own short list; nothing else.
     if (typeof b.app !== "string" || !(INAPP_APPS as readonly string[]).includes(b.app)) return null;

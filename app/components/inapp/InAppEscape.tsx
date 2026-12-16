@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import escCss from "./inapp-escape.css?url";
-import { bannerCopy, bannerFor, cardArrivalUrl, escapeCopy, escapePlan, escapeUrl, hasEscapeMark, homepageStart, typedSignIn, withoutEscapeMark, type EscapeHow, type EscapePlan } from "~/lib/inapp";
+import { bannerCopy, bannerFor, cardArrivalUrl, escapeCopy, escapePlan, escapeUrl, hasEscapeMark, homepageStart, tapEscapes, typedSignIn, withoutEscapeMark, type EscapeHow, type EscapePlan } from "~/lib/inapp";
 import { isJoinHref, parseCookies, validVisitorId, VISITOR_COOKIE } from "~/lib/journey";
 import { sendJourney } from "~/lib/journey-pages";
 import { productOrigin } from "~/lib/product-origin";
@@ -63,6 +63,15 @@ const IOS_IG_EXTBROWSER = true;
  * (then the default browser if Chrome is missing). The page itself stays as it is; the gate (IgGate.tsx) is off.
  */
 const IG_TAP_ESCAPE = true;
+/**
+ * ALL-APPS (16 Dec 2026, the owner: "I want people to get out of X browser, LinkedIn browser, everything. Any users that
+ * come from that should redirect the same way Instagram is"): the same tap escape in every app's browser on a phone
+ * (lib/inapp.ts tapEscapes): X, LinkedIn, TikTok, Snapchat, Facebook, Messenger, WhatsApp's and any other web view. The
+ * app's own way out is tried where one is safe (iOS 17 and later: Safari; Meta's apps on Android: Chrome), else the
+ * sheet at once. 16 Nov to 15 Dec: 23% of X's joiners and 36% of LinkedIn's signed up, against 83% in a real browser.
+ * False puts it back to Instagram (both phones) and Meta's apps on Android only.
+ */
+const ALL_APPS_TAP_ESCAPE = true;
 const BANNER_HIDDEN_KEY = "stu_inapp_banner_hidden";
 const DEFAULT_TRIED_KEY = "stu_inapp_default_tried";
 /** How long a tap's own escape gets before the sheet shows (the app may ask "Open in Chrome?" first). */
@@ -295,7 +304,10 @@ export function InAppEscape({ gated = false }: { gated?: boolean }) {
     if (gated) return;
     // INAPP-BANNER: the bar, Android's tap escape and the no-Chrome fallback; with none of them, nothing more (INAPP-OFF).
     const tapEscape =
-      ESCAPE_ON || (ANDROID_TAP_ESCAPE && plan.os === "android" && plan.auto === "intent") || (IG_TAP_ESCAPE && plan.app === "instagram" && plan.auto !== null);
+      ESCAPE_ON ||
+      (ANDROID_TAP_ESCAPE && plan.os === "android" && plan.auto === "intent") ||
+      (IG_TAP_ESCAPE && plan.app === "instagram" && plan.auto !== null) ||
+      (ALL_APPS_TAP_ESCAPE && tapEscapes(plan));
     let hidden = false;
     try {
       hidden = sessionStorage.getItem(BANNER_HIDDEN_KEY) === "1";

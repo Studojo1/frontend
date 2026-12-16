@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  ARRIVE_CARD, ARRIVE_KEY, bannerCopy, bannerFor, browserIntentUrl, CARRY_MAX_AGE_MS, CARRY_VISITOR_KEY, cardArrivalUrl, chromeIntentUrl, homepageStart, gateHow, igExtBrowserUrl, instagramGateOs, ESCAPE_KEY, escapeCopy, escapePlan, escapeUrl, hasEscapeMark, inAppOf, INAPP_APPS, iosMajor, osOf, safariUrl, typedSignIn,
+  ARRIVE_CARD, ARRIVE_KEY, arrivalVariant, AUTO_GOOGLE, AUTO_KEY, autoGoogleAsked, autoGoogleHref, tapEscapes, bannerCopy, bannerFor, browserIntentUrl, CARRY_MAX_AGE_MS, CARRY_VISITOR_KEY, cardArrivalUrl, chromeIntentUrl, homepageStart, gateHow, igExtBrowserUrl, instagramGateOs, ESCAPE_KEY, escapeCopy, escapePlan, escapeUrl, hasEscapeMark, inAppOf, INAPP_APPS, iosMajor, osOf, safariUrl, typedSignIn,
   withoutEscapeMark,
 } from "./inapp.ts";
 import { BEACON_STEPS, cleanBeacon } from "./journey.ts";
@@ -34,6 +34,10 @@ const SAMSUNG = "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (K
 const IPAD = "Mozilla/5.0 (iPad; CPU OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15";
 const WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+// ALL-APPS (16 Dec 2026): X's own browser on an iPhone and on Android.
+const X_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.48";
+const X_IOS16 = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.40";
+const X_ANDROID = "Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.6478.122 Mobile Safari/537.36 TwitterAndroid";
 
 // ── 1. Which app's browser, and the os, from real user agents; a real browser is none.
 for (const [ua, app, os] of [
@@ -49,6 +53,8 @@ for (const [ua, app, os] of [
   [TT_IOS, "tiktok", "ios"],
   [SNAP, "snapchat", "ios"],
   [WA, "whatsapp", "android"],
+  [X_IOS, "x", "ios"],
+  [X_ANDROID, "x", "android"],
   [WEBVIEW, "other-webview", "android"],
   [GSA, "other-webview", "ios"],
   [WECHAT, "other-webview", "ios"],
@@ -223,7 +229,9 @@ assert.equal(escapePlan(WA).sure, false);
   assert.match(esc, /const BANNER_ON = false;/, "IG-GATE: no banner");
   assert.match(esc, /if \(gated\) return;/, "under the gate only inapp_seen");
   assert.match(esc, /const ANDROID_TAP_ESCAPE = true;/);
-  assert.match(esc, /const tapEscape =\s*ESCAPE_ON \|\| \(ANDROID_TAP_ESCAPE && plan\.os === "android" && plan\.auto === "intent"\) \|\| \(IG_TAP_ESCAPE && plan\.app === "instagram" && plan\.auto !== null\);/);
+  assert.match(esc, /const tapEscape =\s*ESCAPE_ON \|\|\s*\(ANDROID_TAP_ESCAPE && plan\.os === "android" && plan\.auto === "intent"\) \|\|\s*\(IG_TAP_ESCAPE && plan\.app === "instagram" && plan\.auto !== null\) \|\|\s*\(ALL_APPS_TAP_ESCAPE && tapEscapes\(plan\)\);/);
+  // ALL-APPS (16 Dec 2026): every app's browser on a phone escapes on the tap, not Instagram's alone.
+  assert.match(esc, /const ALL_APPS_TAP_ESCAPE = true;/);
   // IG-TAP (16 Nov 2026): in Instagram's browser a call start leaves for the phone's browser, on both phones.
   assert.match(esc, /const IG_TAP_ESCAPE = true;/);
   assert.match(esc, /const dest = \(t: Target\) => withHeld\(homepageStart\(t\.cta\) \? cardArrivalUrl\(window\.location\.href, heldVisitorId\(\)\) : t\.href\);/);
@@ -236,7 +244,7 @@ assert.equal(escapePlan(WA).sure, false);
   assert.match(esc, /window\.location\.href = escapeUrl\(how, dest\(t\)\);/);
   const startSrc = read("components/home-v3/start.tsx");
   assert.match(startSrc, /new URLSearchParams\(search\)\.get\(ARRIVE_KEY\) === ARRIVE_CARD/);
-  assert.match(startSrc, /if \(signedIn\) return;\s*go\("signup"\);\s*openCall\(null\);/, "the card at once, signed out only");
+  assert.match(startSrc, /if \(signedIn\) return;[\s\S]{0,700}go\("signup"\);\s*openCall\(null\);/, "the card at once (the card half of ARRIVE-TEST), signed out only");
   assert.match(esc, /step: "inapp_seen"[\s\S]{0,1200}if \(!ESCAPE_ON && !tapEscape && !showBanner && !noChrome\) return;/);
   assert.match(esc, /if \(banner\.os === "android" && banner\.auto\) a\.escape\(t, banner\.auto\);\s*else if \(IOS_IG_EXTBROWSER && banner\.os === "ios" && banner\.app === "instagram"\) a\.escape\(t, "igext"\);\s*else a\.sheet\(t, "manual"\);/, "Android: Chrome; iPhone in Instagram: extbrowser, then the steps");
   assert.match(esc, /else escape\(here, "browser"\);/, "no Chrome: the default browser once");
@@ -256,6 +264,64 @@ assert.equal(escapePlan(WA).sure, false);
   assert.match(esc, /\(!plan\.sure \|\| plan\.app === "instagram"\) &&/, "Try here anyway where the app is a guess, and in Instagram after a failed escape");
   // The homepage's start link is a link to /join, so the listener sees it (start.tsx StartLink).
   assert.match(read("components/home-v3/start.tsx"), /href=\{a\.href\}[\s\S]{0,200}data-start=\{place\}/);
+}
+
+// ── ALL-APPS (16 Dec 2026, the owner: "I want people to get out of X browser, LinkedIn browser, everything"): every app's
+// browser on a phone escapes on the tap; where the app takes an address it is tried at once, else the sheet at once.
+{
+  for (const ua of [X_IOS, X_ANDROID, LI_IOS, LI_ANDROID, TT_IOS, TT_ANDROID, SNAP, WA, WEBVIEW, GSA, WECHAT, IG_IOS, IG_ANDROID, FB_IOS, FB_ANDROID, MSG_IOS, MSG_ANDROID]) {
+    assert.equal(tapEscapes(escapePlan(ua)), true, `escapes on the tap: ${ua.slice(-40)}`);
+  }
+  for (const ua of [SAFARI, CHROME_ANDROID, CHROME_IOS, SAMSUNG, IPAD, MAC, WIN, ""]) assert.equal(tapEscapes(escapePlan(ua)), false, `a real browser stays: ${ua.slice(-40)}`);
+  assert.equal(tapEscapes(null), false);
+  // iOS 17 and later outside Meta's apps: Safari at once; before 17: the sheet at once (no address to try).
+  assert.deepEqual([escapePlan(X_IOS).auto, escapePlan(X_IOS).button, escapePlan(X_IOS).browser], ["safari", "safari", "Safari"]);
+  assert.equal(escapePlan(LI_IOS).auto, "safari");
+  assert.equal(escapePlan(X_IOS16).auto, null);
+  // Android outside Meta's apps: no address at once (an intent may end on an error page there); the sheet's Open in Chrome.
+  assert.deepEqual([escapePlan(X_ANDROID).auto, escapePlan(X_ANDROID).button], [null, "intent"]);
+  assert.deepEqual([escapePlan(LI_ANDROID).auto, escapePlan(LI_ANDROID).button], [null, "intent"]);
+  assert.equal(escapePlan(IG_ANDROID).auto, "intent", "Instagram as before");
+  assert.equal(escapePlan(IG_IOS).auto, "igext", "Instagram as before");
+  // X's own name in the sheet, and "Try here anyway" stays (it is not a sure refusal).
+  assert.equal(escapeCopy(escapePlan(X_IOS)).lead, "X's browser can't use your microphone, so the call can't start here.");
+  assert.equal(escapePlan(X_IOS).sure, false);
+  assert.ok(INAPP_APPS.includes("x"));
+}
+
+// ── ARRIVE-TEST (16 Dec 2026): a visit out of an app's browser gets the card or /auth with Google at once, half and half by
+// visitor id, always the same for one id; the /auth link keeps the visit's keys.
+{
+  assert.equal(arrivalVariant(null), "card");
+  assert.equal(arrivalVariant(""), "card");
+  const ids = Array.from({ length: 2000 }, (_, i) => `v${i.toString(36)}-${(i * 7919).toString(16)}`);
+  const auth = ids.filter((id) => arrivalVariant(id) === "auth").length;
+  assert.ok(auth > 900 && auth < 1100, `about half get /auth (${auth} of 2000)`);
+  for (const id of ids.slice(0, 50)) assert.equal(arrivalVariant(id), arrivalVariant(id), "stable for one id");
+  const signIn = homeSignIn("?utm_source=ig&utm_medium=social&stu=card");
+  const auto = autoGoogleHref(signIn);
+  assert.ok(auto.startsWith("/auth?"), auto);
+  const q = new URLSearchParams(auto.slice(auto.indexOf("?")));
+  assert.equal(q.get(AUTO_KEY), AUTO_GOOGLE);
+  assert.equal(q.get("utm_source"), "ig");
+  assert.equal(q.get("redirect"), new URLSearchParams(signIn.slice(signIn.indexOf("?"))).get("redirect"), "the same place after sign-in");
+  assert.equal(autoGoogleHref("https://studojo.com/auth?redirect=%2Fb2cnew%2Fstart%3Ffresh"), "https://studojo.com/auth?redirect=%2Fb2cnew%2Fstart%3Ffresh&go=google");
+  assert.equal(autoGoogleAsked("?redirect=x&go=google"), true);
+  assert.equal(autoGoogleAsked("?redirect=x"), false);
+  assert.equal(autoGoogleAsked("?go=email"), false);
+  // Its beacon: which half, on what page; anything else is dropped.
+  assert.ok(BEACON_STEPS.includes("signup_arrival"));
+  assert.deepEqual(cleanBeacon({ step: "signup_arrival", path: "/", variant: "auth" }), { step: "signup_arrival", props: { path: "/", variant: "auth" }, touch: false });
+  assert.equal(cleanBeacon({ step: "signup_arrival", path: "/", variant: "other" }), null);
+  // The wiring: the homepage's arrival sends it and leaves for /auth in the "auth" half; /auth starts Google once a tab.
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const start = read("components/home-v3/start.tsx");
+  assert.match(start, /const variant = arrivalVariant\(vid\);\s*sendJourney\(\{ step: "signup_arrival", path: window\.location\.pathname, variant \}\);\s*if \(variant === "auth"\) \{\s*window\.location\.replace\(autoGoogleHref\(signIn\)\);/);
+  const authPage = read("routes/auth._index.tsx");
+  assert.match(authPage, /!autoGoogleAsked\(window\.location\.search\) \|\| inAppOf\(navigator\.userAgent\) !== "none"/);
+  assert.match(authPage, /sessionStorage\.getItem\(AUTO_GOOGLE_DONE_KEY\) === "1"\) return;\s*sessionStorage\.setItem\(AUTO_GOOGLE_DONE_KEY, "1"\);/);
+  assert.match(authPage, /void handleGoogleSignIn\(true\);/);
+  assert.match(authPage, /onClick=\{\(\) => void handleGoogleSignIn\(\)\}/, "the button's own tap is not an auto start");
 }
 
 console.log("inapp: detection, the escape plan and addresses, the words, the typed link, the beacons and the wiring hold");
