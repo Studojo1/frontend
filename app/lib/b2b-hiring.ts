@@ -22,8 +22,8 @@ export const B2B_CITIES = [
 ] as const;
 export const B2B_NEXT = ["Hiring now", "In the next 3 months", "In 3-6 months", "Not right now"] as const;
 
-// Personal mailboxes: the list is for companies, so a company address is required (it is also what makes the count
-// mean something).
+// Personal mailboxes. Any email is accepted (16 Dec 2026, the owner: "Allow regular emails also"); this list only
+// stops the website being filled in as gmail.com and the like.
 const FREE_MAIL = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "yahoo.in", "ymail.com", "rocketmail.com",
   "outlook.com", "outlook.in", "hotmail.com", "hotmail.co.in", "live.com", "live.in", "msn.com",
@@ -111,8 +111,6 @@ export function checkB2bHiring(body: unknown): B2bHiringCheck {
   if (!value.title) return { ok: false, field: "title", error: "Please add your designation." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.workEmail))
     return { ok: false, field: "workEmail", error: "That email address does not look right." };
-  if (isFreeMail(value.workEmail))
-    return { ok: false, field: "workEmail", error: "Please use your official company email ID, not Gmail or Yahoo." };
   if (!value.website) return { ok: false, field: "website", error: "Please add your company website, like acme.com." };
   if (!value.companySize) return { ok: false, field: "companySize", error: "Please pick your company size." };
   if (!value.roles.length) return { ok: false, field: "roles", error: "Pick the roles you hire for, or All roles." };

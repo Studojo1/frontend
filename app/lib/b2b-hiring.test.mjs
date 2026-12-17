@@ -23,8 +23,10 @@ const fails = (patch, field) => {
 fails({ name: "  " }, "name");
 fails({ title: "" }, "title");
 fails({ workEmail: "nope" }, "workEmail");
-fails({ workEmail: "someone@gmail.com" }, "workEmail");
-fails({ workEmail: "someone@yahoo.co.in" }, "workEmail");
+// any email is accepted, Gmail and Yahoo too (16 Dec 2026); the company website is still required
+assert.equal(checkB2bHiring({ ...good, workEmail: "someone@gmail.com" }).ok, true, "gmail accepted");
+assert.equal(checkB2bHiring({ ...good, workEmail: "someone@yahoo.co.in" }).ok, true, "yahoo accepted");
+fails({ workEmail: "someone@gmail.com", website: "" }, "website");
 fails({ website: "not a site" }, "website");
 fails({ website: "localhost" }, "website");
 fails({ companySize: "huge" }, "companySize");

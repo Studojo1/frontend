@@ -216,7 +216,9 @@ export default function B2bHiring() {
 
                   <div className="svb-two">
                     <div id="b2b-workEmail">
-                      <label htmlFor="b2b-email-in">Official email ID</label>
+                      <label htmlFor="b2b-email-in">
+                        Email ID<span className="svb-hint">work or personal</span>
+                      </label>
                       <input
                         id="b2b-email-in"
                         type="email"
