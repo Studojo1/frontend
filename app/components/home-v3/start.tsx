@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useSignedIn } from "../home-b2c/cta";
-import { DESK, homeSignIn, JOIN_LINE, joinHref, type Stage } from "./agent";
+import { DESK, homeSignIn, JOIN_LINE, JOIN_VOICE, joinHref, type Stage } from "./agent";
 import { ARRIVE_CARD, ARRIVE_KEY, arrivalVariant, autoGoogleHref } from "~/lib/inapp";
 import { parseCookies, validVisitorId, VISITOR_COOKIE } from "~/lib/journey";
 import { sendJourney } from "~/lib/journey-pages";
@@ -82,6 +82,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
   const { say, stop } = spoken;
   const begin = useCallback(() => {
     if (stageRef.current !== "idle") return;
+    // NO-JOIN-VOICE (agent.ts JOIN_VOICE): the card at once, nothing to wait for or turn the sound on for.
+    if (!JOIN_VOICE) {
+      go("signup");
+      return;
+    }
     unlockAudio();
     go("speaking");
     void say().then(() => {
@@ -246,7 +251,7 @@ export function StartLink({ place, className, id, tabIndex, children, onPointerE
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       onBlur={onBlur}
-      onPointerDown={a.signedIn ? undefined : () => void fetchLine().catch(() => undefined)}
+      onPointerDown={a.signedIn || !JOIN_VOICE ? undefined : () => void fetchLine().catch(() => undefined)}
       onClick={
         a.signedIn
           ? undefined

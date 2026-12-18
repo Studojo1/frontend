@@ -154,7 +154,19 @@ assert.match(spoken, /fetch\(joinAudioUrl\(\), \{ mode: "cors", credentials: "om
 // the order is /join's: the tap, her line, then the card; the card's two buttons both go to the sign-in link
 const start = code(read("start.tsx"));
 const begin = start.slice(start.indexOf("const begin = useCallback("), start.indexOf("const hush"));
-assert.ok(begin.indexOf("unlockAudio()") < begin.indexOf('go("speaking")') && begin.indexOf('go("speaking")') < begin.indexOf("say()") && begin.indexOf("say()") < begin.indexOf('go("signup")'), "tap, line, card");
+// NO-JOIN-VOICE (18 Dec 2026): with her voice off (agent.ts JOIN_VOICE) the tap goes straight to the card, before any
+// sound is unlocked or fetched; with it on, the order is as before: tap, line, card.
+assert.match(begin, /if \(!JOIN_VOICE\) \{\s*go\("signup"\);\s*return;\s*\}/, "voice off: the card at once");
+assert.ok(begin.indexOf("if (!JOIN_VOICE)") < begin.indexOf("unlockAudio()"), "voice off: no sound unlocked");
+const spokenWay = begin.slice(begin.indexOf("unlockAudio()"));
+assert.ok(spokenWay.indexOf('go("speaking")') > 0 && spokenWay.indexOf('go("speaking")') < spokenWay.indexOf("say()") && spokenWay.indexOf("say()") < spokenWay.indexOf('go("signup")'), "voice on: tap, line, card");
+assert.match(start, /onPointerDown=\{a\.signedIn \|\| !JOIN_VOICE \? undefined : /, "voice off: the recording is never fetched");
+{
+  const { JOIN_VOICE, JOIN_WRITTEN, SIGNUP_CALL_FACTS } = await import("../components/home-v3/agent.ts");
+  assert.equal(JOIN_VOICE, false, "NO-JOIN-VOICE: Stu does not speak before the card");
+  assert.equal(SIGNUP_CALL_FACTS, false, "NO-JOIN-VOICE: no call tiles on the sign-up screen");
+  assert.equal(JOIN_WRITTEN, "Hi! I'm Stu, your career agent. I find the jobs that fit you, and get you in front of the people who hire.");
+}
 assert.match(start, /href=\{a\.href\}/, "every start is a real link (/b2cnew/join, or /b2cnew signed in)");
 assert.match(start, /const href = signedIn \? DESK : joinHref\(search\);/);
 assert.match(start, /onClick=\{\s*a\.signedIn\s*\?\s*undefined/, "signed in: a plain link to the desk, no new onboarding");
@@ -216,9 +228,14 @@ assert.match(icons, /export const LuClockIcon[\s\S]*?<circle cx="12" cy="12" r="
 assert.match(icons, /export const LuVolume2Icon[\s\S]*?<path d="M16 9a5 5 0 0 1 0 6" \/>/);
 // no icon pack on the homepage: it would land in the route studojo.com shares
 for (const f of files) assert.doesNotMatch(read(f), /from "react-icons/, `${f}: imports react-icons`);
-// The tiles show from the first moment (outside the stage's conditions): two each side on a desktop, 2 by 2 below on a phone.
-const body = takeover.slice(takeover.indexOf('<div className="hv-call-body">'));
-for (const side of ["left", "right", "below"]) assert.match(body, new RegExp(`^        <CallFacts side="${side}" />$`, "m"), `the ${side} tiles, always`);
+// The tiles, when on (agent.ts SIGNUP_CALL_FACTS), show from the first moment (outside the stage's conditions): two each
+// side on a desktop, 2 by 2 below on a phone. Off (NO-JOIN-VOICE, 18 Dec 2026), the body says so and a desktop centres
+// Stu and the card alone.
+const body = takeover.slice(takeover.indexOf('<div className={`hv-call-body${SIGNUP_CALL_FACTS ? "" : " hv-nofacts"}`}>'));
+assert.ok(takeover.includes('<div className={`hv-call-body${SIGNUP_CALL_FACTS ? "" : " hv-nofacts"}`}>'), "the body knows when there are no tiles");
+for (const side of ["left", "right", "below"]) assert.match(body, new RegExp(`^        \\{SIGNUP_CALL_FACTS && <CallFacts side="${side}" />\\}$`, "m"), `the ${side} tiles, behind the switch`);
+assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]*?\.hv2 \.hv-call-body\.hv-nofacts \{ display: flex; \}/, "no tiles: Stu and the card in the middle on a desktop");
+assert.match(takeover, /\{JOIN_VOICE \? \(\s*<Said \/>\s*\) : \(\s*<p className="hv-said" data-said>\s*\{JOIN_WRITTEN\}\s*<\/p>\s*\)\}/, "voice off: her line written out");
 assert.match(css, /\.hv2 \.hv-cfacts-below \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, "a 2 by 2 grid on a phone");
 assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]*?\.hv2 \.hv-cfacts-below \{ display: none; \}[\s\S]*?\.hv2 \.hv-cfacts-left, \.hv2 \.hv-cfacts-right \{ display: grid;/, "either side of Stu on a desktop");
 assert.match(css, /\.hv2 \.hv-call \{ position: fixed; inset: 0; z-index: 90; height: 100vh; height: 100dvh;[^}]*overflow: hidden;/, "a full-screen layer");

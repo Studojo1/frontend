@@ -342,6 +342,8 @@
   .hv2 .hv-call-body { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 600px) minmax(200px, 270px); justify-content: center; align-items: center;
     column-gap: clamp(28px, 4vw, 64px); padding: 2vh 28px; }
   .hv2 .hv-call-main { max-width: 600px; }
+  /* NO-JOIN-VOICE: no tiles either side, Stu and the card alone in the middle */
+  .hv2 .hv-call-body.hv-nofacts { display: flex; }
   .hv2 .hv-cfacts-below { display: none; }
   .hv2 .hv-cfacts-left, .hv2 .hv-cfacts-right { display: grid; gap: 14px; }
   .hv2 .hv-cfacts-left .hv-cfact { flex-direction: row-reverse; text-align: right; }

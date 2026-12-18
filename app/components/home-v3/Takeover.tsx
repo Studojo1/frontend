@@ -5,6 +5,7 @@ import { JoinCard, Said, Talking } from "./JoinCard";
 import { useAgent } from "./start";
 import { StuArt } from "./StuArt";
 import { CALL_FACTS_LEFT, CALL_FACTS_RIGHT } from "./call-lock";
+import { JOIN_VOICE, JOIN_WRITTEN, SIGNUP_CALL_FACTS } from "./agent";
 
 // HOMEPAGE V2 TAKEOVER: the call screen every start opens (start.tsx openCall). A full-screen layer over the locked
 // page, a slim header (the logo, a close x), and in it: Stu big, speaking, her line lighting up as she says it, then
@@ -12,6 +13,8 @@ import { CALL_FACTS_LEFT, CALL_FACTS_RIGHT } from "./call-lock";
 // a desktop, as his lobby has them; a 2 by 2 grid under her words or the card on a phone). It all fits one screen,
 // no scrolling, from 375 by 667 up (home-v3.css .hv-call). The same order and links as before: tap, her line, the
 // card, /auth, /b2cnew/start?fresh with the visit's keys. Closed by the x, Escape or Back; the page is where it was.
+// NO-JOIN-VOICE (18 Dec 2026, agent.ts JOIN_VOICE, SIGNUP_CALL_FACTS): with her voice off it opens on the card at once,
+// Stu small beside her line written out, and no call tiles (the call's own screen has them, after sign-up).
 
 const ICONS: Record<(typeof CALL_FACTS_LEFT)[number]["icon"] | (typeof CALL_FACTS_RIGHT)[number]["icon"], ComponentType> = {
   clock: LuClockIcon,
@@ -83,8 +86,8 @@ export function CallTakeover() {
           <Cross size={16} sw={2.6} />
         </button>
       </div>
-      <div className="hv-call-body">
-        <CallFacts side="left" />
+      <div className={`hv-call-body${SIGNUP_CALL_FACTS ? "" : " hv-nofacts"}`}>
+        {SIGNUP_CALL_FACTS && <CallFacts side="left" />}
         <div className="hv-call-main">
           <div className="hv-call-lead">
             <StuArt live={a.speaking ? a.level : null} />
@@ -92,14 +95,20 @@ export function CallTakeover() {
               <p className="hv-kicker" id="call-kicker">
                 Stu, your career agent
               </p>
-              <Said />
+              {JOIN_VOICE ? (
+                <Said />
+              ) : (
+                <p className="hv-said" data-said>
+                  {JOIN_WRITTEN}
+                </p>
+              )}
             </div>
           </div>
           {stage === "speaking" && <Talking />}
           {stage === "signup" && <JoinCard idPrefix="call" />}
         </div>
-        <CallFacts side="right" />
-        <CallFacts side="below" />
+        {SIGNUP_CALL_FACTS && <CallFacts side="right" />}
+        {SIGNUP_CALL_FACTS && <CallFacts side="below" />}
       </div>
     </div>
   );
