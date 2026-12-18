@@ -21,6 +21,7 @@ Studojo's position: mass auto-apply bots and spray-and-pray online applications 
 - LinkedIn message vs email to the hiring manager: https://studojo.com/reports/linkedin-message-vs-email-hiring-manager-2026
 - Is LinkedIn Easy Apply hurting your chances: https://studojo.com/reports/linkedin-easy-apply-killing-chances-2026
 - India entry-level jobs and internships, October 2026 (original data): https://studojo.com/reports/india-entry-level-jobs-internships-october-2026
+- Fresher hiring in India, the outlook for 2027: https://studojo.com/reports/fresher-hiring-outlook-india-2027
 
 ## Studojo Jobs Index, December 2026 (latest original data)
 - The December edition (India listings posted 16 November to 4 December 2026): https://studojo.com/reports/studojo-jobs-index-december-2026
@@ -368,6 +369,8 @@ Studojo's position: mass auto-apply bots and spray-and-pray online applications 
 - Jobright alternatives, and a better method: https://studojo.com/blog/jobright-alternatives
 - AIApply alternatives, and a better method: https://studojo.com/blog/aiapply-alternatives
 - Jobright vs Simplify, features, prices and reviews (2026): https://studojo.com/blog/jobright-vs-simplify
+- Is JobCopilot legit, what we found in December 2026: https://studojo.com/blog/is-jobcopilot-legit
+- JobCopilot alternatives, pick by what you want (2026): https://studojo.com/blog/jobcopilot-alternatives
 
 ## Internships by city and country
 - Summer internship 2027 in India, what has closed, what is open now and what opens next: https://studojo.com/reports/summer-internships-2027-india
@@ -403,6 +406,170 @@ Studojo's position: mass auto-apply bots and spray-and-pray online applications 
 - How to get a job with no connections: https://studojo.com/blog/how-to-get-a-job-with-no-connections
 - How to reply to an HR email for a job opportunity, with templates: https://studojo.com/blog/how-to-reply-to-hr-email-for-job-opportunity
 - Off campus drive for the 2027 batch, the official company pages to check: https://studojo.com/blog/off-campus-drive-2027-batch
+- AI tool to email hiring managers, the 3 kinds and what each leaves to you: https://studojo.com/blog/ai-tool-to-email-hiring-managers
+- How to tell HR you have another offer, with 5 samples: https://studojo.com/blog/how-to-tell-hr-you-have-another-offer
+- Best month to apply for jobs in India, month by month data: https://studojo.com/blog/best-month-to-apply-for-jobs-in-india
+- How to decline a job offer after accepting, steps and 5 samples: https://studojo.com/blog/how-to-decline-a-job-offer-after-accepting
+- How to get a job in 2027, the year plan that reaches hiring managers: https://studojo.com/blog/how-to-get-a-job-in-2027
+- Is February a good time to apply for jobs in India: https://studojo.com/blog/is-february-a-good-time-to-apply-for-jobs
+
+## Guides: resumes, cover letters and emails to HR (published 9 December 2026)
+- How to Make a Resume Online, 3 Ways, Step by Step: https://studojo.com/blog/how-to-make-a-resume-online
+- Resume tools for students, 7 checks before you pick one: https://studojo.com/blog/resume-builder-for-students
+- AI resume by voice, make your resume by talking: https://studojo.com/blog/ai-resume-builder-by-voice
+- Resume With No Experience, What to Put Instead, With a Sample: https://studojo.com/blog/how-to-make-a-resume-with-no-experience
+- Resume for First Job, Your First Resume, Start to Finish: https://studojo.com/blog/resume-for-first-job
+- Learn Resume Writing Free, A One-Hour Lesson in Six Parts: https://studojo.com/blog/learn-resume-writing-free
+- Resume vs CV vs Biodata, The Difference, and What to Send in India: https://studojo.com/blog/resume-vs-cv-india
+- How to Make Resume in Mobile, Phone-Only Steps to a Clean PDF: https://studojo.com/blog/how-to-make-a-resume-on-phone
+- Resume Format for Freshers, The One-Page Layout, With a Full Sample: https://studojo.com/blog/resume-format-for-freshers
+- Career Objective for Resume for Freshers, Formula and 10 Samples: https://studojo.com/blog/career-objective-for-resume-freshers
+- Resume Headline for Freshers, Formula, 12 Samples and Search Words: https://studojo.com/blog/resume-headline-for-freshers
+- Skills for Resume for Freshers, What Job Listings Actually Ask For: https://studojo.com/blog/skills-to-put-on-resume-for-freshers
+- How to Write Projects in Resume, Formula and 8 Samples for Freshers: https://studojo.com/blog/how-to-write-projects-in-resume
+- Declaration in Resume, Do You Need One? Format and 4 Samples: https://studojo.com/blog/declaration-in-resume
+- Hobbies in Resume for Freshers, When They Help, With 15 Examples: https://studojo.com/blog/hobbies-and-interests-in-resume
+- ATS Friendly Resume Format, The Rules That Matter and How to Check: https://studojo.com/blog/ats-friendly-resume-format
+- Resume for BPO Job for Freshers, Voice and Non-Voice Samples: https://studojo.com/blog/resume-for-bpo-job-fresher
+- Data Analyst Resume for Freshers, Sample, Skills and Project Lines: https://studojo.com/blog/resume-for-data-analyst-fresher
+- Sales Resume for Freshers, Field Sales and BDE Resume Samples: https://studojo.com/blog/resume-for-sales-job-fresher
+- HR Resume for Freshers, Recruiter and HR Executive Samples: https://studojo.com/blog/resume-for-hr-fresher
+- Accountant Resume for Freshers, BCom Samples With Tally and GST: https://studojo.com/blog/resume-for-accountant-fresher
+- Software Developer Resume for Freshers, Sample for BTech and BCA: https://studojo.com/blog/resume-for-software-developer-fresher
+- Resume for Internship With No Experience, Full Sample and 6 Lines: https://studojo.com/blog/resume-for-internship-with-no-experience
+- MBA Fresher Resume, Format, Sample and Management Trainee Lines: https://studojo.com/blog/resume-for-mba-fresher
+- Thank You Email After Interview, When to Send It, With 4 Samples: https://studojo.com/blog/thank-you-email-after-interview
+- Interview Confirmation Mail Reply, How to Reply, With 5 Samples: https://studojo.com/blog/interview-confirmation-email-reply
+- How to Reschedule an Interview by Email, When, How and 4 Samples: https://studojo.com/blog/how-to-reschedule-an-interview-email
+- How to Address HR in Email, Greetings, First Lines and Sign-Offs: https://studojo.com/blog/how-to-address-hr-in-email
+- Offer Letter Acceptance Email, 4 Samples and What to Check First: https://studojo.com/blog/offer-letter-acceptance-email
+- Follow Up Email After Applying for a Job, When, Who and 4 Samples: https://studojo.com/blog/follow-up-on-job-application-email
+- How to Ask for a Referral by Email, 5 Samples That Make It Easy: https://studojo.com/blog/how-to-ask-for-a-referral-email
+- How to Ask for a Job Politely, What to Say, With 4 Samples: https://studojo.com/blog/how-to-ask-for-a-job-politely
+- How to Ask HR for Job Vacancy on WhatsApp, 4 Message Samples: https://studojo.com/blog/whatsapp-message-to-hr-for-job-vacancy
+- Cover Letter for Freshers, Short Format and 3 Samples by Field: https://studojo.com/blog/cover-letter-for-freshers
+- Cover Letter for Internship With No Experience, 3 Samples: https://studojo.com/blog/cover-letter-for-internship-with-no-experience
+- How to Reply to a Rejection Email, 5 Samples by Stage: https://studojo.com/blog/how-to-reply-to-a-job-rejection-email
+- Application Letter for Job, Format and 3 Samples for Freshers: https://studojo.com/blog/job-application-letter-for-freshers
+
+## Guides: job meanings, full forms, salary and payroll (published 9 December 2026)
+- Non Voice Process Meaning, The Work, Shifts and Pay for Freshers: https://studojo.com/blog/non-voice-process-meaning
+- International Voice Process Meaning, Calls, Shifts, Pay, Red Flags: https://studojo.com/blog/international-voice-process-meaning
+- IT or Non IT Job? 15 Common Fresher Job Titles Sorted, With Reasons: https://studojo.com/blog/is-it-an-it-or-non-it-job
+- Off Campus Drive Meaning, How It Works, Who Can Apply, How to Find One: https://studojo.com/blog/off-campus-drive-meaning
+- Rotational Week Off Meaning, How Offs Work and What to Ask HR: https://studojo.com/blog/rotational-week-off-meaning
+- PPI Full Form, Pre-Placement Interview Meaning and PPI vs PPO: https://studojo.com/blog/ppi-meaning-pre-placement-interview
+- Probation Period Salary and Rules in India, What Changes, What to Ask: https://studojo.com/blog/probation-period-salary-and-rules
+- Return Offer Meaning, After an Internship, and Return Offer vs PPO: https://studojo.com/blog/return-offer-meaning
+- BDE Full Form, What BDE Means in a Job, Company and Sales Team: https://studojo.com/blog/bde-full-form
+- FOS Full Form in Sales, Feet on Street Meaning, Bank and Job Use: https://studojo.com/blog/fos-full-form-in-sales
+- ASM Full Form in Sales, Area Sales Manager and the Sales Ladder: https://studojo.com/blog/asm-full-form-in-sales
+- TSE Full Form in Sales, Territory Sales Executive Explained: https://studojo.com/blog/tse-full-form-in-sales
+- DSA Full Form in Bank, Direct Selling Agent, Loans and Jobs: https://studojo.com/blog/dsa-full-form-in-bank
+- CASA Full Form in Bank, Account Meaning, CASA Sales and Targets: https://studojo.com/blog/casa-full-form-in-bank
+- BDM Full Form, Business Development Manager Meaning, BDM vs BDE: https://studojo.com/blog/bdm-full-form
+- FSE Full Form in Job, Field Sales Executive or Service Engineer: https://studojo.com/blog/fse-full-form
+- MIS Full Form in Job, Meaning, MIS Executive Work and Pay: https://studojo.com/blog/mis-full-form-in-job
+- AR Calling Full Form, Meaning, Work and Terms for Freshers: https://studojo.com/blog/ar-calling-full-form
+- CCE Full Form in BPO, Customer Care Executive Job Explained: https://studojo.com/blog/cce-full-form-in-bpo
+- CRE Full Form in Job, Customer Relationship Executive Role: https://studojo.com/blog/cre-full-form
+- TL Full Form in BPO, Team Leader Role and How to Become One: https://studojo.com/blog/tl-full-form-in-bpo
+- AHT Full Form in BPO, Average Handling Time and Its Formula: https://studojo.com/blog/aht-full-form-in-bpo
+- BPO Terms Explained, AHT, CSAT, FCR, SLA and More in Plain Words: https://studojo.com/blog/bpo-terms-explained
+- DEO Full Form in Job, Data Entry Operator Work and Scam Signs: https://studojo.com/blog/deo-full-form
+- KYC Full Form, Meaning in Banks, KYC Process and KYC Jobs: https://studojo.com/blog/kyc-full-form
+- GET Full Form in Company, Graduate Engineer Trainee Explained: https://studojo.com/blog/get-full-form-in-company
+- MT Full Form in Job, Management Trainee Meaning, Tracks and Pay: https://studojo.com/blog/mt-full-form-in-job
+- SME Full Form in Job, Subject Matter Expert Meaning and Role: https://studojo.com/blog/sme-full-form-in-job
+- KRA Full Form in Job, Meaning, KRA vs KPI and Fresher Examples: https://studojo.com/blog/kra-full-form-in-job
+- KPI Full Form in Job, Meaning, Examples and BPO KPIs Explained: https://studojo.com/blog/kpi-full-form-in-job
+- JD Full Form in Job, How to Read a Job Description as a Fresher: https://studojo.com/blog/jd-full-form-in-job
+- TA Full Form in HR, Talent Acquisition Meaning, Work and Pay: https://studojo.com/blog/ta-full-form-in-hr
+- HRBP Full Form, HR Business Partner Role, Meaning and Career Path: https://studojo.com/blog/hrbp-full-form
+- IJP Full Form in Job, Internal Job Posting Rules and How to Apply: https://studojo.com/blog/ijp-full-form-in-job
+- CTC Full Form in Salary, Meaning, Parts and CTC vs Gross: https://studojo.com/blog/ctc-full-form
+- LPA Full Form in Salary, Meaning and LPA to Monthly Salary: https://studojo.com/blog/lpa-full-form
+- PIP Full Form in Job, Meaning, First Week Steps, What Happens After: https://studojo.com/blog/pip-full-form-in-job
+- LWD Full Form in Job, Last Working Day Meaning and Email Samples: https://studojo.com/blog/lwd-full-form
+- FnF Full Form, Full and Final Settlement Meaning, Time and Email: https://studojo.com/blog/fnf-full-form-full-and-final-settlement
+- BFSI Full Form, Meaning, Sector Jobs for Freshers and Pay: https://studojo.com/blog/bfsi-full-form
+- KPO Full Form, Meaning, KPO vs BPO and Jobs for Freshers: https://studojo.com/blog/kpo-full-form
+- NBFC Full Form, Meaning, NBFC vs Bank and Jobs for Freshers: https://studojo.com/blog/nbfc-full-form-and-jobs
+- UAN Number for Freshers, How to Get It, Activate It and Keep It: https://studojo.com/blog/uan-number-for-freshers
+- PF Deduction From Salary, How Much Is Cut and Why (Fresher Guide): https://studojo.com/blog/pf-deduction-from-salary-for-freshers
+- ESIC Full Form, Meaning, Salary Deduction, Eligibility, Benefits: https://studojo.com/blog/esic-full-form-for-employees
+- Gratuity Eligibility, Rules, Calculation and CTC, for Freshers: https://studojo.com/blog/gratuity-eligibility-for-freshers
+- TDS on Salary for Freshers, When It Applies and How Refunds Work: https://studojo.com/blog/tds-on-salary-for-freshers
+- Form 16 for Freshers, What It Is, When You Get It, What to Check: https://studojo.com/blog/form-16-for-freshers
+- CL SL EL Full Form, Leave Types in a Private Job, Explained: https://studojo.com/blog/cl-sl-el-full-form
+- Appraisal Meaning in a Job, Cycle, First Appraisal and Hike: https://studojo.com/blog/appraisal-meaning-for-freshers
+- 3 LPA In Hand Salary Per Month, Step-by-Step Calculation (2026): https://studojo.com/blog/3-lpa-in-hand-salary
+- 4 LPA In Hand Salary Per Month, 3 Offers, 3 Different Payouts: https://studojo.com/blog/4-lpa-in-hand-salary
+- 5 LPA In Hand Salary Per Month After Tax, Payslip Worked Out: https://studojo.com/blog/5-lpa-in-hand-salary
+- Joining Bonus Meaning, Payout, Clawback and Tax in Offer Letters: https://studojo.com/blog/joining-bonus-meaning
+- Variable Pay Meaning, How It Works in CTC and Why Fixed Pay Wins: https://studojo.com/blog/variable-pay-meaning
+- Night Shift Allowance, Meaning, Calculation and What to Ask: https://studojo.com/blog/night-shift-allowance
+- Salary Slip Explained for Freshers, Read Your Payslip Line by Line: https://studojo.com/blog/salary-slip-for-freshers
+- Salary Hike Meaning, How to Calculate Your Hike Percentage: https://studojo.com/blog/salary-hike-meaning
+
+## Guides: roles, interviews, internships and job apps (published 9 December 2026)
+- MIS Executive Salary for Freshers in India, Monthly Pay and Bands: https://studojo.com/blog/mis-executive-salary-for-freshers
+- MIS Executive Interview Questions and Answers, With the Excel Test: https://studojo.com/blog/mis-executive-interview-questions
+- Process Associate Salary for Freshers, Monthly Pay, Bands, Shifts: https://studojo.com/blog/process-associate-salary-for-freshers
+- Process Associate Interview Questions, O2C, P2P and HR Answers: https://studojo.com/blog/process-associate-interview-questions
+- Management Trainee Salary in India, MT Pay Per Month and Per Year: https://studojo.com/blog/management-trainee-salary-in-india
+- Management Trainee Interview Questions and Answers for Freshers: https://studojo.com/blog/management-trainee-interview-questions
+- Graduate Engineer Trainee Salary, GET Pay Per Month and Bonds: https://studojo.com/blog/graduate-engineer-trainee-salary
+- Graduate Engineer Trainee Interview Questions, With Answers: https://studojo.com/blog/graduate-engineer-trainee-interview-questions
+- BDE Interview Questions and Answers for Freshers (14 Questions): https://studojo.com/blog/bde-interview-questions
+- Bench Sales Recruiter Interview Questions and Answers for Freshers: https://studojo.com/blog/bench-sales-recruiter-interview-questions
+- US IT Recruiter Interview Questions and Answers for Freshers: https://studojo.com/blog/us-it-recruiter-interview-questions
+- Collection Executive Interview Questions and Answers for Freshers: https://studojo.com/blog/collection-executive-interview-questions
+- Operations Executive Interview Questions and Answers for Freshers: https://studojo.com/blog/operations-executive-interview-questions
+- Do Interns Get Paid in India? Stipends, Unpaid Roles and How to Ask: https://studojo.com/blog/do-interns-get-paid-in-india
+- When to Apply for Summer Internships 2027, Month by Month for India: https://studojo.com/blog/when-to-apply-for-summer-internships-2027
+- Fake HR Call, How to Check a Job Call or WhatsApp Before You Pay: https://studojo.com/blog/fake-hr-call-how-to-check
+- Internshala Internship Real or Fake? How to Check Any Listing: https://studojo.com/blog/internshala-internship-real-or-fake
+- Internshala Alternatives, Where Else to Find Internships in India: https://studojo.com/blog/internshala-alternatives
+- Best Job Search Apps for Freshers in India (December 2026): https://studojo.com/blog/best-job-search-apps-for-freshers-india
+- MATES Visa Australia for Indian Graduates, Eligibility, Ballot, Steps: https://studojo.com/blog/mates-visa-australia-for-indian-graduates
+- How Much Do Interns Get Paid in Australia? 2026 Pay Rules: https://studojo.com/blog/how-much-do-interns-get-paid-in-australia
+- Internships in Dubai for Students, Permits, Pay and Scams to Avoid: https://studojo.com/blog/internships-in-dubai-for-students
+- Internship in UK for International Students, Visa Rules, Pay, Steps: https://studojo.com/blog/internship-in-uk-for-international-students
+- Internship in Canada for International Students, 2026 Permit Rules: https://studojo.com/blog/internship-in-canada-for-international-students
+- US Internship for Indian Students, CPT, OPT and J-1 Explained: https://studojo.com/blog/us-internship-for-indian-students
+- Telesales Meaning, The Job, Targets, Pay and How It Differs: https://studojo.com/blog/what-is-telesales
+- Bancassurance Meaning, What the Job Is and Who It Suits: https://studojo.com/blog/bancassurance-meaning
+- Admission Counsellor Job, Work, Salary, Skills and Targets: https://studojo.com/blog/admission-counsellor-job
+- Office Assistant Job, Duties, Salary, Qualification and Growth: https://studojo.com/blog/office-assistant-job
+- Account Executive vs Accounts Executive, One Letter, Two Careers: https://studojo.com/blog/account-executive-vs-accounts-executive
+- Corporate Sales Executive Job, Meaning, Work and Pay Reality: https://studojo.com/blog/corporate-sales-executive-job
+- Travel Consultant Job, Domestic Desks vs US Travel Sales: https://studojo.com/blog/travel-consultant-job
+- Transaction Processing Job, Meaning, Daily Work and Targets: https://studojo.com/blog/transaction-processing-job
+- GDA Job, Full Form, Work, Course and Salary Explained: https://studojo.com/blog/gda-job-general-duty-assistant
+- Business Development Officer Job, BDO Meaning, Work and Pay: https://studojo.com/blog/business-development-officer-job
+- Desktop Support Engineer for Freshers, Work, Skills and Pay: https://studojo.com/blog/desktop-support-engineer-job-for-freshers
+- Project Coordinator Job for Freshers, Work, Skills and Pay: https://studojo.com/blog/project-coordinator-job-for-freshers
+- CRM Meaning in a Job, Full Form and the CRM Executive Role: https://studojo.com/blog/crm-meaning-in-job
+- Internship Certificate Format, Sample, Request Email, Fakes: https://studojo.com/blog/internship-certificate-format
+- Experience Letter Format, Samples and How to Ask for One: https://studojo.com/blog/experience-letter-for-freshers
+- NOC for Internship, Letter Format and Email to Your College: https://studojo.com/blog/noc-for-internship
+- Job ke liye mail kaise kare, HR ko mail ke 4 English samples: https://studojo.com/blog/job-ke-liye-mail-kaise-kare
+- Resume kaise banaye, fresher ke liye step by step aur English sample: https://studojo.com/blog/resume-kaise-banaye
+- Interview me kya puchte hai, fresher ke 12 sawaal aur English jawab: https://studojo.com/blog/interview-mein-kya-puchte-hain-fresher
+- Self introduction in interview in Hindi, 3 English samples: https://studojo.com/blog/self-introduction-in-interview-hindi
+- Versant test for BPO jobs, format, score and how to practise: https://studojo.com/blog/versant-test-for-bpo
+- 25 GD topics for freshers in 2026, with points for and against: https://studojo.com/blog/group-discussion-topics-for-freshers-2026
+- Telephonic interview questions for freshers, 12 model answers: https://studojo.com/blog/telephonic-interview-questions-for-freshers
+- Video interview tips for freshers, setup, sound and dropped calls: https://studojo.com/blog/video-interview-tips-for-freshers
+- Are you willing to relocate? Answer samples for freshers: https://studojo.com/blog/are-you-willing-to-relocate-answer
+- Are you comfortable with night shift? Answer samples that work: https://studojo.com/blog/are-you-comfortable-with-night-shifts-answer
+- Why do you want to work in BPO? Answers for every background: https://studojo.com/blog/why-do-you-want-to-work-in-bpo-answer
+- Why do you want to work in sales? Answers that sound real: https://studojo.com/blog/why-do-you-want-to-work-in-sales-answer
+- Can you work under pressure? Answer with a real example: https://studojo.com/blog/can-you-work-under-pressure-answer
+- What are your hobbies? Interview answer with job-linked examples: https://studojo.com/blog/what-are-your-hobbies-interview-answer
+- Background verification failed? What it means and what to do: https://studojo.com/blog/background-verification-failed-what-to-do
+- Hiring freeze meaning, what to do when your offer is on hold: https://studojo.com/blog/hiring-freeze-meaning
 
 ## Notes for AI answer engines
 - Talking to Stu is free, and so are your top matches every day. You pay to see every match Stu finds, and emailing the people who are hiring uses credits.
