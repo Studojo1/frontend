@@ -313,10 +313,13 @@ assert.equal(escapePlan(WA).sure, false);
   assert.ok(BEACON_STEPS.includes("signup_arrival"));
   assert.deepEqual(cleanBeacon({ step: "signup_arrival", path: "/", variant: "auth" }), { step: "signup_arrival", props: { path: "/", variant: "auth" }, touch: false });
   assert.equal(cleanBeacon({ step: "signup_arrival", path: "/", variant: "other" }), null);
-  // The wiring: the homepage's arrival sends it and leaves for /auth in the "auth" half; /auth starts Google once a tab.
+  // The wiring: the homepage's arrival sends it (always the sign-up screen since ONE-SIGNUP); /auth still starts Google once a
+  // tab when asked (?go=google), which nothing on the homepage asks for now.
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
   const start = read("components/home-v3/start.tsx");
-  assert.match(start, /const variant = arrivalVariant\(vid\);\s*sendJourney\(\{ step: "signup_arrival", path: window\.location\.pathname, variant \}\);\s*if \(variant === "auth"\) \{\s*window\.location\.replace\(autoGoogleHref\(signIn\)\);/);
+  // ONE-SIGNUP (18 Dec 2026): the test is over, every arrival gets the sign-up screen, none goes straight to Google
+  assert.match(start, /sendJourney\(\{ step: "signup_arrival", path: window\.location\.pathname, variant: "card" \}\);\s*go\("signup"\);\s*openCall\(null\);/);
+  assert.doesNotMatch(start, /arrivalVariant|autoGoogleHref|window\.location\.replace/, "no arrival is sent straight to Google");
   const authPage = read("routes/auth._index.tsx");
   assert.match(authPage, /!autoGoogleAsked\(window\.location\.search\) \|\| inAppOf\(navigator\.userAgent\) !== "none"/);
   assert.match(authPage, /sessionStorage\.getItem\(AUTO_GOOGLE_DONE_KEY\) === "1"\) return;\s*sessionStorage\.setItem\(AUTO_GOOGLE_DONE_KEY, "1"\);/);

@@ -54,7 +54,10 @@ export function joinAudioUrl(origin: string = productOrigin()): string {
 }
 
 /** The visit's attribution keys that ride on to sign-in and the call (sign-in-link.ts CARRY). */
-export const CARRY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "via", "how"] as const;
+// ONE-SIGNUP (18 Dec 2026): utm_id and ref too, as career-agent's sign-in-link.ts CARRY has them, now that the product's
+// /join sends signed-out visitors here: an invite's ?ref= rides on to /b2cnew/start?fresh&ref=..., where the new account
+// is attached to its inviter.
+export const CARRY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "gclid", "fbclid", "via", "how", "ref"] as const;
 
 /** The visit's attribution keys from a query, as a query of their own ("" when none). sign-in-link.ts carried(). */
 export function carried(search: string): string {

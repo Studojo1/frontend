@@ -108,7 +108,8 @@ assert.equal(JOIN_AUDIO_PATH, "/voice/say/join?v=1uyttif", "the same recording /
 assert.equal(joinAudioUrl(""), "/b2cnew/voice/say/join?v=1uyttif", "no PRODUCT_ORIGIN: under /b2cnew on this host");
 assert.equal(joinAudioUrl("https://platform.studojo.com"), "https://platform.studojo.com/voice/say/join?v=1uyttif", "RELAUNCH: straight from the product host (CORS, no credentials)");
 // career-agent app/lib/voice/sign-in-link.ts, its own test's vectors (tests/stu-embed.test.ts)
-assert.deepEqual([...CARRY], ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "via", "how"]);
+assert.deepEqual([...CARRY], ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id", "gclid", "fbclid", "via", "how", "ref"], "career-agent sign-in-link.ts CARRY, ref and utm_id included (ONE-SIGNUP)");
+assert.equal(carried("?ref=ab12cd&via=join&x=1"), "via=join&ref=ab12cd", "an invite's code rides on to sign-in");
 {
   const u = new URL(signInLink("?utm_source=ig&utm_medium=reel&gclid=abc&via=home&how=voice&email=x%40y.com"), "https://studojo.pro");
   assert.equal(u.pathname, "/auth");
@@ -132,7 +133,8 @@ assert.equal(homeSignIn(""), "/auth?redirect=%2Fb2cnew%2Fstart%3Ffresh%26via%3Dh
     assert.equal(next.searchParams.get(k), v, `call keeps ${k}`);
     assert.equal(u.searchParams.get(k), v, `sign-in keeps ${k}`);
   }
-  assert.equal(next.searchParams.get("ref"), null);
+  assert.equal(next.searchParams.get("ref"), "x", "an invite's code rides on to the call (ONE-SIGNUP, the product's CARRY)");
+  assert.equal(u.searchParams.get("ref"), "x");
   assert.equal(next.searchParams.get("stu"), null);
 }
 assert.equal(DESK, "/b2cnew", "signed in: the desk");
