@@ -101,7 +101,18 @@ export function joinHref(landingSearch: string | null | undefined): string {
  */
 export function homeSignIn(landingSearch: string | null | undefined): string {
   const join = joinHref(landingSearch);
-  return signInLink(join.slice(join.indexOf("?")));
+  const q = new URLSearchParams(join.slice(join.indexOf("?") + 1));
+  // ONE-SIGNUP (18 Dec 2026): a visit handed to the sign-up screen (?stu=card: the product's /join for a signed-out
+  // visitor, an app's escape) keeps the via and how it came with (via=blog-<slug>, contact, reports, join...), so its
+  // sign-up says where it really started; every other homepage start is via=home&how=voice as before.
+  const came = new URLSearchParams(landingSearch ?? "");
+  if (came.get("stu") === "card") {
+    for (const k of ["via", "how"] as const) {
+      const v = came.get(k)?.trim();
+      if (v) q.set(k, v.slice(0, 200));
+    }
+  }
+  return signInLink(`?${q.toString()}`);
 }
 
 /** Signed in: their desk, never a new onboarding. */

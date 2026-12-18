@@ -137,6 +137,15 @@ assert.equal(homeSignIn(""), "/auth?redirect=%2Fb2cnew%2Fstart%3Ffresh%26via%3Dh
   assert.equal(u.searchParams.get("ref"), "x");
   assert.equal(next.searchParams.get("stu"), null);
 }
+// ONE-SIGNUP (18 Dec 2026): a hand-off from the product's /join (?stu=card) keeps its via, how, utm and invite code
+{
+  const u = new URL(homeSignIn("?stu=card&utm_source=ig&via=blog-x&how=voice&ref=ab12cd"), "https://studojo.com");
+  const next = new URL(u.searchParams.get("redirect"), "https://studojo.com");
+  assert.deepEqual([next.searchParams.get("via"), next.searchParams.get("how"), next.searchParams.get("utm_source"), next.searchParams.get("ref")], ["blog-x", "voice", "ig", "ab12cd"]);
+  assert.equal(new URL(new URL(homeSignIn("?stu=card&via=join"), "https://studojo.com").searchParams.get("redirect"), "https://studojo.com").searchParams.get("via"), "join");
+  assert.equal(new URL(new URL(homeSignIn("?stu=card"), "https://studojo.com").searchParams.get("redirect"), "https://studojo.com").searchParams.get("via"), "home", "no via brought: home");
+  assert.equal(new URL(new URL(homeSignIn("?via=ad"), "https://studojo.com").searchParams.get("redirect"), "https://studojo.com").searchParams.get("via"), "home", "not a hand-off: home as before");
+}
 assert.equal(DESK, "/b2cnew", "signed in: the desk");
 assert.equal(saidAt(0.9, 1, 10, 170), 0);
 assert.equal(saidAt(6, 1, 10, 170), 85);
