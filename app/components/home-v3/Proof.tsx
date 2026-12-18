@@ -25,7 +25,7 @@ import { companyLogoUrl, faviconUrl } from "~/lib/company-logo";
 // stays the label.
 
 // Each company with its own primary domain (for its logo).
-const COMPANIES: [name: string, domain: string][] = [
+export const COMPANIES: [name: string, domain: string][] = [
   ["Google", "google.com"], ["McKinsey", "mckinsey.com"], ["BCG", "bcg.com"], ["Amazon", "amazon.com"],
   ["Razorpay", "razorpay.com"], ["Deloitte", "deloitte.com"], ["Microsoft", "microsoft.com"], ["CRED", "cred.club"],
   ["Bain & Co.", "bain.com"], ["Revolut", "revolut.com"], ["Zepto", "zeptonow.com"], ["Spotify", "spotify.com"],
@@ -48,7 +48,8 @@ function logoFailed(img: HTMLImageElement, domain: string, failed: string) {
   else img.style.display = "none";
 }
 
-function Company({ name, domain }: { name: string; domain: string }) {
+/** One company chip, its logo before its name (also the sign-up screen's strip, SignupScreen.tsx). */
+export function Company({ name, domain }: { name: string; domain: string }) {
   const src = companyLogoUrl(domain, SQUARE_ICON.has(domain) ? null : "light");
   return (
     <li>

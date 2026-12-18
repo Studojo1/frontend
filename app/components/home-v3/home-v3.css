@@ -314,6 +314,30 @@
 .hv2 .hv-call .hv-jcard .hv-backed li { height: clamp(22px, 3.4vh, 28px); font-size: clamp(11px, 1.6vh, 12.5px); }
 .hv2 .hv-call .hv-jcard .hv-backed ul { margin-top: 4px; gap: 4px; }
 .hv2 .hv-call .hv-jcard .hv-backed li { padding: 0 8px; font-size: 10.5px; line-height: 1.5; }
+/* SIGNUP-V2 (18 Dec 2026, SignupScreen.tsx): Stu's voice off, the takeover opens on the sign-up screen. A phone stacks
+   Stu and the headline, what signing up gets you, the card, the companies; the Google button stays in the first screen
+   from 375 by 667 up. */
+.hv2 .hv-call-main.hv-su { max-width: 440px; }
+/* centred when it fits, from the top and scrolling when it does not (a centred flex child taller than the body would be
+   cut off above, out of reach) */
+.hv2 .hv-call-body.hv-nofacts { justify-content: flex-start; }
+.hv2 .hv-call-body.hv-nofacts > .hv-call-main { margin-block: auto; }
+.hv2 .hv-su-pitch { width: 100%; text-align: left; }
+.hv2 .hv-su-lead { display: flex; align-items: center; gap: 12px; }
+.hv2 .hv-su-lead .hv-stu-art { flex: none; --hv-s: clamp(54px, 9vh, 80px); }
+.hv2 .hv-su-words { min-width: 0; }
+.hv2 .hv-su .hv-kicker { margin: 0; font-size: 11px; }
+.hv2 .hv-su-h { margin: 2px 0 0; font-weight: 500; font-size: clamp(19px, 3vh, 25px); line-height: 1.14; letter-spacing: -0.02em; color: var(--hv-ink); text-wrap: balance; }
+.hv2 .hv-su-gets { list-style: none; margin: clamp(8px, 1.5vh, 16px) 0 0; padding: 0; display: grid; gap: clamp(4px, .8vh, 8px); }
+.hv2 .hv-su-gets li { display: flex; align-items: flex-start; gap: 9px; font-size: clamp(13px, 1.95vh, 15.5px); line-height: 1.32; color: var(--hv-ink); }
+.hv2 .hv-su-gets li svg { flex: none; width: 19px; height: 19px; margin-top: 0; padding: 3px; border-radius: 999px; color: #047857; background: var(--hv-green-bg); }
+.hv2 .hv-su-gets b { font-weight: 700; }
+.hv2 .hv-call .hv-su .hv-jcard { width: 100%; }
+.hv2 .hv-su-logos { width: 100%; margin-top: clamp(10px, 1.8vh, 20px); text-align: center; }
+.hv2 .hv-su-logos p { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--hv-muted); }
+.hv2 .hv-su-logos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hv2 .hv-su-logos li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 4px; border-radius: 999px; background: #fff; border: var(--hv-bw) solid var(--hv-line1); font-size: 12.5px; font-weight: 500; white-space: nowrap; color: var(--hv-ink); }
+.hv2 .hv-su-logos img { flex: none; display: block; width: 18px; height: 18px; border-radius: 5px; object-fit: contain; }
 /* Pranav's facts (career-agent d596ce92 Lobby.tsx), small tiles in the homepage's soft style */
 .hv2 .hv-cfacts { list-style: none; margin: 0; padding: 0; }
 .hv2 .hv-cfacts-left, .hv2 .hv-cfacts-right { display: none; }
@@ -344,6 +368,20 @@
   .hv2 .hv-call-main { max-width: 600px; }
   /* NO-JOIN-VOICE: no tiles either side, Stu and the card alone in the middle */
   .hv2 .hv-call-body.hv-nofacts { display: flex; }
+  /* SIGNUP-V2: what signing up gets you and the companies on the left, the card on the right */
+  .hv2 .hv-call-main.hv-su { max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-areas: "pitch card" "logos card";
+    column-gap: clamp(40px, 5vw, 72px); align-items: center; }
+  .hv2 .hv-su-pitch { grid-area: pitch; align-self: end; }
+  .hv2 .hv-su-lead { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .hv2 .hv-su-lead .hv-stu-art { --hv-s: clamp(84px, 13vh, 120px); }
+  .hv2 .hv-su .hv-kicker { font-size: 12px; }
+  .hv2 .hv-su-h { margin-top: 6px; font-size: clamp(30px, 3vw, 40px); line-height: 1.08; letter-spacing: -0.03em; }
+  .hv2 .hv-su-gets { margin-top: 22px; gap: 12px; }
+  .hv2 .hv-su-gets li { font-size: 17px; }
+  .hv2 .hv-su-gets li svg { width: 22px; height: 22px; }
+  .hv2 .hv-call .hv-su .hv-jcard { grid-area: card; margin-top: 0; }
+  .hv2 .hv-su-logos { grid-area: logos; align-self: start; margin-top: 28px; text-align: left; }
+  .hv2 .hv-su-logos ul { justify-content: flex-start; }
   .hv2 .hv-cfacts-below { display: none; }
   .hv2 .hv-cfacts-left, .hv2 .hv-cfacts-right { display: grid; gap: 14px; }
   .hv2 .hv-cfacts-left .hv-cfact { flex-direction: row-reverse; text-align: right; }

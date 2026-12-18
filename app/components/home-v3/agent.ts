@@ -19,14 +19,11 @@ export const JOIN_LINE =
 /**
  * NO-JOIN-VOICE (18 Dec 2026, the owner: "the voice in the sign-up page is causing a lot of drop-off ... maybe that
  * shouldn't exist there"): a start opens the takeover on the sign-up card at once. Stu does not say JOIN_LINE (an
- * 11.55 s recording that downloads first), the card no longer waits for it, and her line is written out short
- * (JOIN_WRITTEN). 9 to 17 Dec, of 661 real-browser joiners: 19.7% left while she spoke, before the card, and 1.2% closed
+ * 11.55 s recording that downloads first), and the card no longer waits for it: the sign-up screen
+ * (SignupScreen.tsx) shows at once. 9 to 17 Dec, of 661 real-browser joiners: 19.7% left while she spoke, before the card, and 1.2% closed
  * her early. true brings the spoken line back exactly as before.
  */
 export const JOIN_VOICE = false;
-
-/** Stu's line on the sign-up screen when she does not speak it: who she is and what she does, the card says the rest. */
-export const JOIN_WRITTEN = "Hi! I'm Stu, your career agent. I find the jobs that fit you, and get you in front of the people who hire.";
 
 /**
  * NO-JOIN-VOICE: the four call tiles (About 10 minutes, Mostly about the role you want, Your resume handy, A quiet spot)

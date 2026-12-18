@@ -162,10 +162,34 @@ const spokenWay = begin.slice(begin.indexOf("unlockAudio()"));
 assert.ok(spokenWay.indexOf('go("speaking")') > 0 && spokenWay.indexOf('go("speaking")') < spokenWay.indexOf("say()") && spokenWay.indexOf("say()") < spokenWay.indexOf('go("signup")'), "voice on: tap, line, card");
 assert.match(start, /onPointerDown=\{a\.signedIn \|\| !JOIN_VOICE \? undefined : /, "voice off: the recording is never fetched");
 {
-  const { JOIN_VOICE, JOIN_WRITTEN, SIGNUP_CALL_FACTS } = await import("../components/home-v3/agent.ts");
+  const { JOIN_VOICE, SIGNUP_CALL_FACTS } = await import("../components/home-v3/agent.ts");
   assert.equal(JOIN_VOICE, false, "NO-JOIN-VOICE: Stu does not speak before the card");
   assert.equal(SIGNUP_CALL_FACTS, false, "NO-JOIN-VOICE: no call tiles on the sign-up screen");
-  assert.equal(JOIN_WRITTEN, "Hi! I'm Stu, your career agent. I find the jobs that fit you, and get you in front of the people who hire.");
+}
+// SIGNUP-V2 (18 Dec 2026, SignupScreen.tsx): voice off, the takeover is the sign-up screen: what signing up gets you,
+// the card, the companies. Its words and numbers are the homepage's own, checked there.
+{
+  const su = code(read("SignupScreen.tsx")).replace(/&apos;/g, "'");
+  const flat = su.replace(/<\/?b>/g, "").replace(/\s*\n\s*/g, " ");
+  for (const must of [
+    "Stu, your career agent",
+    "Sign up, and I'll start finding the jobs that fit you.",
+    "Your top job matches are free, every day.",
+    "Stu checks 7,700+ job boards and company career sites every day.",
+    "Stu has found hiring managers at 8,300+ companies.",
+    "Stu finds the people hiring at companies like",
+  ]) assert.ok(flat.includes(must), `sign-up screen: ${must}`);
+  const proof = code(read("Proof.tsx")).replace(/&apos;/g, "'");
+  assert.ok(proof.includes("<b>7,700+</b><span>job boards and company career sites checked every day</span>"), "7,700+ is the proof section's number");
+  assert.ok(proof.includes("<b>8,300+</b><span>companies where we've found hiring managers</span>"), "8,300+ is the proof section's number");
+  assert.ok(proof.includes('<p className="hv3-logos-label">Stu finds the people hiring at companies like</p>'), "the strip's label is the proof section's");
+  assert.ok(text.includes("Talking to Stu is free, and so are your top matches every day."), "free top matches: the homepage says so");
+  const names = su.match(/SIGNUP_COMPANIES = \[([^\]]*)\]/)[1].match(/"([^"]+)"/g).map((x) => x.slice(1, -1));
+  assert.equal(names.length, 6);
+  for (const n of names) assert.ok(proof.includes(`["${n}", "`), `${n}: one of the proof section's companies`);
+  assert.doesNotMatch(su, /₹|\$\d|price|credit|resume|10 minutes|email/i, "no price, credits, resume, call length or email before sign-up");
+  assert.match(code(read("Takeover.tsx")), /\{JOIN_VOICE \? \([\s\S]*?<Said \/>[\s\S]*?\) : \(\s*<div className="hv-call-main hv-su" data-su>\s*<SignupPitch \/>\s*<JoinCard idPrefix="call" \/>\s*<SignupLogos \/>\s*<\/div>\s*\)\}/, "voice off: the sign-up screen, the card at once");
+  assert.match(css, /\.hv2 \.hv-call-body\.hv-nofacts > \.hv-call-main \{ margin-block: auto; \}/, "a small phone scrolls from the top, nothing cut off above");
 }
 assert.match(start, /href=\{a\.href\}/, "every start is a real link (/b2cnew/join, or /b2cnew signed in)");
 assert.match(start, /const href = signedIn \? DESK : joinHref\(search\);/);
@@ -182,7 +206,7 @@ for (const f of files.filter((f) => f.endsWith(".tsx") || f.endsWith(".ts"))) {
   const src = code(read(f));
   assert.doesNotMatch(src, /type="file"|<input[^>]*accept=|FormData|upload/i, `${f}: takes a file`);
 }
-for (const f of ["start.tsx", "JoinCard.tsx", "Hero.tsx", "Takeover.tsx", "Floating.tsx", "useSpoken.ts"]) {
+for (const f of ["start.tsx", "JoinCard.tsx", "Hero.tsx", "Takeover.tsx", "Floating.tsx", "useSpoken.ts", "SignupScreen.tsx"]) {
   assert.doesNotMatch(code(read(f)).replace(/"[^"]*not just your resume"/g, ""), /(?<!\.)\bresume\b(?!\s*\()/i, `${f}: mentions a resume in the agent's steps`);
 }
 // the only places in /b2cnew the agent leads: /join (no script), the call after sign-up, the desk, the recording
@@ -235,7 +259,7 @@ const body = takeover.slice(takeover.indexOf('<div className={`hv-call-body${SIG
 assert.ok(takeover.includes('<div className={`hv-call-body${SIGNUP_CALL_FACTS ? "" : " hv-nofacts"}`}>'), "the body knows when there are no tiles");
 for (const side of ["left", "right", "below"]) assert.match(body, new RegExp(`^        \\{SIGNUP_CALL_FACTS && <CallFacts side="${side}" />\\}$`, "m"), `the ${side} tiles, behind the switch`);
 assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]*?\.hv2 \.hv-call-body\.hv-nofacts \{ display: flex; \}/, "no tiles: Stu and the card in the middle on a desktop");
-assert.match(takeover, /\{JOIN_VOICE \? \(\s*<Said \/>\s*\) : \(\s*<p className="hv-said" data-said>\s*\{JOIN_WRITTEN\}\s*<\/p>\s*\)\}/, "voice off: her line written out");
+
 assert.match(css, /\.hv2 \.hv-cfacts-below \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, "a 2 by 2 grid on a phone");
 assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]*?\.hv2 \.hv-cfacts-below \{ display: none; \}[\s\S]*?\.hv2 \.hv-cfacts-left, \.hv2 \.hv-cfacts-right \{ display: grid;/, "either side of Stu on a desktop");
 assert.match(css, /\.hv2 \.hv-call \{ position: fixed; inset: 0; z-index: 90; height: 100vh; height: 100dvh;[^}]*overflow: hidden;/, "a full-screen layer");
