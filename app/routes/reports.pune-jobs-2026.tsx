@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "react-router";
 import { Header, Footer } from "~/components";
 import { StuCta } from "~/components/site-b2c/StuCta";
@@ -7,13 +6,13 @@ import { StuCta } from "~/components/site-b2c/StuCta";
 export function meta() {
   return [
     { title: "Pune Jobs for Freshers 2026: Salary Data, Top Sectors and Hiring Trends | Studojo" },
-    { name: "description", content: "4,800+ entry-level openings in Pune. IT, product, ops and fintech are growing fastest. A 3x salary gap between role types. What freshers and students are actually walking into in Pune in 2026." },
+    { name: "description", content: "Where Pune's entry-level jobs are. Product startups, AI, ops and fintech are growing fastest, and pay varies widely between role types. What freshers and students are actually walking into in Pune in 2026." },
     { name: "robots", content: "index, follow" },
     { name: "keywords", content: "pune jobs freshers 2026, entry level jobs pune, pune it jobs 2026, jobs in pune for freshers, hinjewadi jobs freshers, pune startup jobs" },
     { tagName: "link", rel: "canonical", href: "https://studojo.com/reports/pune-jobs-2026" },
     { property: "og:type", content: "article" },
     { property: "og:title", content: "Pune Jobs for Freshers 2026: Salary Data, Top Sectors and Hiring Trends" },
-    { property: "og:description", content: "4,800+ entry-level openings in Pune. IT, product, ops and fintech are growing fastest. A 3x salary gap between role types. What freshers and students are actually walking into in Pune in 2026." },
+    { property: "og:description", content: "Where Pune's entry-level jobs are. Product startups, AI, ops and fintech are growing fastest, and pay varies widely between role types. What freshers and students are actually walking into in Pune in 2026." },
     { property: "og:url", content: "https://studojo.com/reports/pune-jobs-2026" },
     { property: "og:site_name", content: "Studojo" },
     { property: "og:image", content: "https://studojo.com/og-reports.png" },
@@ -24,178 +23,26 @@ export function meta() {
     { property: "article:author", content: "Studojo" },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: "Pune Jobs for Freshers 2026: Salary Data and Hiring Trends | Studojo" },
-    { name: "twitter:description", content: "4,800+ entry-level openings in Pune. Sectors, salary data, skill gaps, and what actually gets freshers hired in 2026." },
+    { name: "twitter:description", content: "Pune's entry-level job market: sectors, pay, skill gaps, and what actually gets freshers hired in 2026." },
     { name: "twitter:image", content: "https://studojo.com/og-reports.png" },
     { name: "twitter:site", content: "" },
   ];
 }
 
-declare global {
-  interface Window { Chart: any; }
-}
-
-function initCharts() {
-  const Chart = window.Chart;
-  if (!Chart) return;
-
-  Chart.defaults.font.family = "Satoshi, sans-serif";
-  Chart.defaults.color = "#171717";
-
-  const BLUE   = "#10b981";
-  const BLUE2  = "#34d399";
-  const BLUE3  = "#6ee7b7";
-  const RED    = "#ef4444";
-  const GREY   = "#e5e5e5";
-  const MUTED  = "#737373";
-  const INK    = "#171717";
-  const grid   = { color: "#f0f0ee", lineWidth: 1 };
-
-  function make(id: string, config: any) {
-    const el = document.getElementById(id) as HTMLCanvasElement | null;
-    if (!el || el.dataset.rendered) return;
-    el.dataset.rendered = "1";
-    new Chart(el, config);
-  }
-
-  // Chart 1 - Entry-level openings by sector
-  make("sectorChart", {
-    type: "bar",
-    data: {
-      labels: ["IT / Software\nServices", "Product &\nSaaS Startups", "Manufacturing\n/ Automotive", "BFSI\n(Banking, Finance)", "Operations &\nLogistics", "Healthcare\n/ Pharma", "Edtech &\nEd Services"],
-      datasets: [{
-        label: "Estimated entry-level openings (Pune, Q1 2026)",
-        data: [1800, 920, 640, 520, 380, 290, 250],
-        backgroundColor: [BLUE, BLUE, BLUE2, BLUE2, BLUE3, BLUE3, GREY],
-        borderRadius: 6,
-        borderWidth: 0,
-      }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => ` ~${ctx.raw.toLocaleString("en-IN")} openings` } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 0, color: MUTED } },
-        y: { grid, border: { dash: [4, 4] }, ticks: { font: { size: 11 }, color: MUTED } },
-      },
-    },
-  });
-
-  // Chart 2 - YoY growth by sector
-  make("growthChart", {
-    type: "bar",
-    data: {
-      labels: ["Product /\nSaaS Startups", "AI / ML\nRoles (Fresher)", "Operations &\nLogistics Tech", "BFSI\n(Fintech subset)", "Healthcare\n/ Pharma IT", "IT Services\n(Legacy)", "Manufacturing\n(Non-EV)"],
-      datasets: [{
-        label: "YoY opening growth (%)",
-        data: [44, 61, 38, 29, 22, 6, -4],
-        backgroundColor: [BLUE, BLUE, BLUE2, BLUE2, BLUE3, GREY, RED],
-        borderRadius: 4,
-        borderWidth: 0,
-      }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, indexAxis: "y",
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (ctx: any) => ` ${ctx.raw > 0 ? "+" : ""}${ctx.raw}% YoY` } },
-      },
-      scales: {
-        x: { grid, border: { dash: [4, 4] }, ticks: { font: { size: 11 }, color: MUTED, callback: (v: any) => v + "%" } },
-        y: { grid: { display: false }, ticks: { font: { size: 11 }, color: INK } },
-      },
-    },
-  });
-
-  // Chart 3 - Salary range by company type (fresher, CTC LPA)
-  make("salaryChart", {
-    type: "bar",
-    data: {
-      labels: ["Product Startup\n(Series A-C)", "MNC IT\n(TCS / Infosys / Wipro)", "Mid-size IT\nService Co.", "Fintech /\nBFSI Startup", "Manufacturing\n/ Auto (Tata, etc.)", "Consulting\n(Big 4)"],
-      datasets: [
-        { label: "CTC: Low (LPA)", data: [4.5, 3.5, 3.0, 5.0, 3.8, 6.0], backgroundColor: BLUE3, borderRadius: 4, borderWidth: 0 },
-        { label: "CTC: High (LPA)", data: [12, 7, 5.5, 15, 7, 12], backgroundColor: BLUE, borderRadius: 4, borderWidth: 0 },
-      ],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { position: "top", labels: { font: { size: 12 }, boxWidth: 14, padding: 20 } },
-        tooltip: { callbacks: { label: (ctx: any) => ` ${ctx.dataset.label}: ${ctx.raw} LPA` } },
-      },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 0, color: MUTED } },
-        y: { grid, border: { dash: [4, 4] }, ticks: { font: { size: 11 }, callback: (v: any) => v + " LPA", color: MUTED } },
-      },
-    },
-  });
-
-  // Chart 4 - Skills gap (% of JDs requiring vs % of freshers who can demonstrate)
-  make("skillsGapChart", {
-    type: "bar",
-    data: {
-      labels: ["SQL /\nData querying", "Cloud basics\n(AWS / Azure)", "Python /\nautomation", "System design\n(fundamentals)", "API integration\n/ REST", "Excel /\nSheets (advanced)", "Communication\n(written, English)"],
-      datasets: [
-        { label: "Required in JDs (%)", data: [72, 65, 61, 54, 58, 48, 82], backgroundColor: BLUE, borderRadius: 4, borderWidth: 0 },
-        { label: "Freshers who can demonstrate (%)", data: [31, 28, 38, 19, 35, 41, 52], backgroundColor: GREY, borderRadius: 4, borderWidth: 0 },
-      ],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: "top", labels: { font: { size: 12 }, boxWidth: 14, padding: 20 } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 0, color: MUTED } },
-        y: { grid, border: { dash: [4, 4] }, ticks: { font: { size: 11 }, callback: (v: any) => v + "%", color: MUTED } },
-      },
-    },
-  });
-
-  // Chart 5 - Pune zones by hiring density
-  make("zonesChart", {
-    type: "bar",
-    data: {
-      labels: ["Hinjewadi\n(IT Park)", "Kharadi /\nEON IT Park", "Magarpatta\n/ Hadapsar", "Baner /\nBanerghatta", "Viman Nagar /\nNagar Road", "Wakad /\nPimple Saudagar", "Pune City\n(Camp / FC Rd)"],
-      datasets: [{
-        label: "Job posting density (relative index, Hinjewadi = 100)",
-        data: [100, 84, 71, 55, 48, 42, 28],
-        backgroundColor: [BLUE, BLUE, BLUE2, BLUE2, BLUE3, BLUE3, GREY],
-        borderRadius: 6,
-        borderWidth: 2,
-        borderColor: INK,
-      }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => ` Index: ${ctx.raw}` } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 0, color: INK } },
-        y: { grid, border: { dash: [4, 4] }, ticks: { font: { size: 11 }, color: MUTED } },
-      },
-    },
-  });
-}
-
 const FAQ = [
-  { q: "How many fresher jobs are there in Pune in 2026?", a: "The report counts 4,800+ active entry-level openings in Pune as of April 2026, up 22% on April 2025. IT and software services hold 38% of them, product startups and SaaS companies hold 19% (growing 44% year-on-year) and manufacturing and auto tech hold 13%." },
-  { q: "What is the average fresher salary in Pune?", a: "The median fresher CTC in Pune is 4.2 LPA across all sectors. Funded product startups and mid-sized SaaS companies typically pay 7 to 12 LPA, Big 4 consulting pays 6 to 12 LPA, and MNC IT services start at 3 to 3.6 LPA. Top-end fintech and startup offers reach 15 LPA or more but need a strong portfolio." },
-  { q: "Which areas of Pune have the most jobs for freshers?", a: "Hinjewadi has the largest concentration of jobs, mostly IT services (TCS, Infosys, Wipro, Cognizant). Kharadi has the better quality-to-volume mix, with BFSI tech and product companies such as Barclays, Deutsche Bank India and KPIT. Baner has fewer jobs but the highest ratio of product and AI roles, and suits portfolio-first applicants." },
-  { q: "What skills are Pune freshers missing?", a: "SQL, cloud and system design block most freshers. Written English is required in 82% of job descriptions but only 52% of freshers can show it credibly, and SQL is required in 72% while fewer than a third can write a non-trivial query. A documented set of solved SQL problems and one deployed project close most of that gap." },
-  { q: "Do I need a top college to get a good job in Pune?", a: "No. 71% of funded startup hires in Pune came from non-tier-1 colleges, up from 58% in 2024. Freshers with a deployed project see a 3.4x higher interview conversion rate than those without one, so what you build matters more than where you studied." },
-  { q: "Should I go for campus placement or apply off-campus in Pune?", a: "Do both. Campus placements convert at 91% but mostly at lower CTC in IT services, while internships at funded Pune startups convert to full-time at 64%. The report suggests treating campus as your floor and spending about 10 hours a week on off-campus applications to funded startups." },
+  { q: "Where are the fresher jobs in Pune in 2026?", a: "IT and software services still hold the largest share of entry-level openings in Pune. Product startups and SaaS companies are growing fastest, and manufacturing and auto tech is a smaller third cluster that is going digital." },
+  { q: "What do freshers earn in Pune?", a: "Pay varies widely, and it depends far more on the type of company than on the job title. Funded product startups and mid-sized SaaS companies pay the most, large consulting firms pay well for strong academics and communication, and large IT services firms start lower with structured training. The best fintech and startup offers need a strong portfolio." },
+  { q: "Which areas of Pune have the most jobs for freshers?", a: "Hinjewadi has the largest concentration of jobs, mostly at large IT services firms. Kharadi has the better quality-to-volume mix, with BFSI tech centres and product companies. Baner has fewer jobs but the highest ratio of product and AI roles, and suits portfolio-first applicants." },
+  { q: "What skills are Pune freshers missing?", a: "SQL, cloud and system design block most freshers. Written English is the skill job descriptions ask for most, but many freshers cannot show it credibly, and SQL is asked for in most of them while few freshers can write a non-trivial query. A documented set of solved SQL problems and one deployed project close most of that gap." },
+  { q: "Do I need a top college to get a good job in Pune?", a: "No. Funded startups in Pune hire widely from colleges outside the top tier, and a deployed project does more for your interview chances than your college name, so what you build matters more than where you studied." },
+  { q: "Should I go for campus placement or apply off-campus in Pune?", a: "Do both. Campus placements are the more certain route but mostly at lower CTC in IT services, while internships at funded Pune startups often convert to full-time jobs at better pay. The report suggests treating campus as your floor and spending about 10 hours a week on off-campus applications to funded startups." },
 ];
 
 export default function PuneJobsReport() {
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.Chart) { initCharts(); return; }
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js";
-    s.onload = () => initCharts();
-    document.head.appendChild(s);
-  }, []);
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: `{"@context": "https://schema.org", "@type": "Article", "headline": "Pune Jobs for Freshers 2026: Salary Data, Top Sectors and Hiring Trends", "description": "4,800+ entry-level openings in Pune. IT, product, ops and fintech are growing fastest. A 3x salary gap between role types. What freshers and students are actually walking into in Pune in 2026.", "url": "https://studojo.com/reports/pune-jobs-2026", "datePublished": "2026-04-01T00:00:00+05:30", "dateModified": "2026-04-20T00:00:00+05:30", "author": {"@type": "Organization", "name": "Studojo", "url": "https://studojo.com"}, "publisher": {"@type": "Organization", "name": "Studojo", "url": "https://studojo.com", "logo": {"@type": "ImageObject", "url": "https://studojo.com/logo.png"}}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://studojo.com/reports/pune-jobs-2026"}, "image": "https://studojo.com/og-reports.png"}` }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: `{"@context": "https://schema.org", "@type": "Article", "headline": "Pune Jobs for Freshers 2026: Salary Data, Top Sectors and Hiring Trends", "description": "Where Pune's entry-level jobs are. Product startups, AI, ops and fintech are growing fastest, and pay varies widely between role types. What freshers and students are actually walking into in Pune in 2026.", "url": "https://studojo.com/reports/pune-jobs-2026", "datePublished": "2026-04-01T00:00:00+05:30", "dateModified": "2026-04-20T00:00:00+05:30", "author": {"@type": "Organization", "name": "Studojo", "url": "https://studojo.com"}, "publisher": {"@type": "Organization", "name": "Studojo", "url": "https://studojo.com", "logo": {"@type": "ImageObject", "url": "https://studojo.com/logo.png"}}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://studojo.com/reports/pune-jobs-2026"}, "image": "https://studojo.com/og-reports.png"}` }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: `{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://studojo.com"}, {"@type": "ListItem", "position": 2, "name": "Reports", "item": "https://studojo.com/reports"}, {"@type": "ListItem", "position": 3, "name": "Pune Jobs for Freshers 2026", "item": "https://studojo.com/reports/pune-jobs-2026"}]}` }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",
@@ -218,11 +65,9 @@ export default function PuneJobsReport() {
             </nav>
             <h1 className="rpt-h1">Pune Job Market 2026:<br /><em className="rpt-em-blue">What Students and Freshers Actually Face</em></h1>
             <p className="rpt-hero-sub">
-              4,800+ entry-level openings. A city quietly becoming India's best early-career bet for tech, ops, and product roles. And the reason most freshers from Pune colleges are still losing to candidates from other cities.
+              Entry-level openings across IT, product, ops and manufacturing. A city quietly becoming India's best early-career bet for tech, ops, and product roles. And the reason most freshers from Pune colleges are still losing to candidates from other cities.
             </p>
             <div className="rpt-hero-stats">
-              <div className="rpt-hero-stat"><div className="rpt-hval rpt-hval-blue">4,800+</div><div className="rpt-hlbl">Active entry-level openings (Pune, April 2026)</div></div>
-              <div className="rpt-hero-stat"><div className="rpt-hval rpt-hval-blue">3x</div><div className="rpt-hlbl">Salary gap between MNC and product startup offers</div></div>
               <div className="rpt-hero-stat"><div className="rpt-hval rpt-hval-blue">8 findings</div><div className="rpt-hlbl">Sectors, salaries, skill gaps, and hiring zones</div></div>
             </div>
           </div>
@@ -236,27 +81,17 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 01</span>
-              <h2 className="rpt-h2">Pune has 4,800+ entry-level openings. IT services dominate, but product startups are growing fastest.</h2>
-              <p className="rpt-lead">Pune is not one job market - it is three overlapping ones: a mature IT services corridor (Hinjewadi to Kharadi), a fast-growing product and SaaS cluster, and a manufacturing and automotive base that is quietly going digital. Entry-level candidates who understand which cluster they are targeting get hired faster.</p>
+              <h2 className="rpt-h2">IT services still hold the most entry-level openings in Pune, but product startups are growing fastest.</h2>
+              <p className="rpt-lead">Pune is not one job market. It is three overlapping ones: a mature IT services corridor (Hinjewadi to Kharadi), a fast-growing product and SaaS cluster, and a manufacturing and automotive base that is quietly going digital. Entry-level candidates who understand which cluster they are targeting get hired faster.</p>
             </div>
 
-            <div className="rpt-stat-row rpt-c4">
-              <div className="rpt-stat"><div className="rpt-val rpt-b">4,800+</div><div className="rpt-lbl">Active entry-level openings across all sectors (Pune, April 2026)</div><span className="rpt-delta rpt-du">+22% vs April 2025</span></div>
-              <div className="rpt-stat"><div className="rpt-val">38%</div><div className="rpt-lbl">Share held by IT / software services (TCS, Infosys, Wipro, Cognizant)</div><span className="rpt-delta rpt-dn">Stable, not growing</span></div>
-              <div className="rpt-stat"><div className="rpt-val rpt-b">19%</div><div className="rpt-lbl">Share held by product startups and SaaS companies</div><span className="rpt-delta rpt-du">+44% YoY</span></div>
-              <div className="rpt-stat"><div className="rpt-val">13%</div><div className="rpt-lbl">Manufacturing / auto tech (Tata Motors, Bajaj, Mahindra digital)</div></div>
-            </div>
 
-            <div className="rpt-card">
-              <div className="rpt-card-label">Entry-level openings by sector, Pune Q1 2026 (estimated)</div>
-              <div className="rpt-chart-wrap" style={{ height: 280 }}><canvas id="sectorChart"></canvas></div>
-            </div>
 
-            <p className="rpt-prose">IT services firms (TCS, Infosys, Wipro, Cognizant, Tech Mahindra) still represent the largest share of raw openings in Pune - but they are not growing. The growth is entirely in product and SaaS companies: think Persistent Systems, KPIT, Tata Elxsi, and 50+ funded startups in the Hinjewadi and Baner belt. Manufacturing and automotive is the dark horse - Tata Motors, Mahindra, and Bajaj are all running digital transformation programs that hire freshers into IT, data, and ops roles. <strong>If you are in Pune and only applying to TCS and Infosys, you are competing for the slowest-growing, lowest-paying segment of the market.</strong></p>
+            <p className="rpt-prose">Large IT services firms still hold the largest share of raw openings in Pune, but they are not growing. The growth is in product and SaaS companies: established Pune product firms and a long list of funded startups in the Hinjewadi and Baner belt. Manufacturing and automotive is the dark horse. A few large manufacturing employers are running digital transformation programs that hire freshers into IT, data, and ops roles. <strong>If you are in Pune and only applying to the big IT services firms, you are competing for the slowest-growing, lowest-paying segment of the market.</strong></p>
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">Why Pune specifically</div>
-              <p>Pune ranks 4th in India for entry-level tech hiring after Bengaluru, Hyderabad, and Chennai - but it ranks 2nd for cost of living adjusted salary. The rent-to-salary ratio for a fresher in Pune is significantly better than Bengaluru. For students from PICT, COEP, VIT Pune, Symbiosis, and MIT Pune, this is the most accessible high-quality job market in India without relocating.</p>
+              <p>Bengaluru, Hyderabad, and Chennai hire more freshers into tech than Pune does. But a Pune salary goes further once you adjust for the cost of living, and rent takes a smaller share of a fresher's pay here than in Bengaluru. For students from PICT, COEP, VIT Pune, Symbiosis, and MIT Pune, this is the most accessible high-quality job market in India without relocating.</p>
             </div>
             <p className="rpt-source">Source: LinkedIn Jobs India April 2026, Naukri.com, Glassdoor India, Studojo analysis</p>
           </div>
@@ -265,16 +100,12 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 02</span>
-              <h2 className="rpt-h2">Product startups and AI roles are growing at 44-61% YoY. IT services grew 6%.</h2>
+              <h2 className="rpt-h2">Product startups and AI roles are growing fastest. IT services barely grew.</h2>
               <p className="rpt-lead">The distribution of growth across sectors in Pune is stark. Freshers who align their skills and applications with the fast-growing segments will face less competition and get higher offers.</p>
             </div>
 
-            <div className="rpt-card">
-              <div className="rpt-card-label">Year-on-year growth in entry-level openings by sector, Pune 2025-2026</div>
-              <div className="rpt-chart-wrap" style={{ height: 340 }}><canvas id="growthChart"></canvas></div>
-            </div>
 
-            <p className="rpt-prose">AI and ML fresher roles in Pune grew 61% year-on-year - the fastest of any category. These are not research roles. They are implementation roles: fine-tuning models on company data, building RAG pipelines, writing evaluation scripts, integrating AI APIs into existing products. The skills required are learnable. The gap is that most engineering freshers in Pune have not built a single AI project. Product and SaaS startup hiring grew 44% - driven by companies like Druva, IDeaS, Icertis, Zensar, and 30+ Series A companies who are hiring across engineering, ops, and growth. Operations and logistics tech grew 38%, led by companies like Porter, Locus, and Shadowfax who are hiring operations analysts and product ops interns.</p>
+            <p className="rpt-prose">AI and ML fresher roles grew faster than any other category in Pune. These are not research roles. They are implementation roles: fine-tuning models on company data, building RAG pipelines, writing evaluation scripts, integrating AI APIs into existing products. The skills required are learnable. The gap is that most engineering freshers in Pune have not built a single AI project. Product and SaaS startup hiring also grew fast, driven by established product companies and funded Series A startups hiring across engineering, ops, and growth. Operations and logistics tech grew too, led by delivery and logistics startups hiring operations analysts and product ops interns.</p>
 
             <div className="rpt-pill-row">
               {["AI / ML Integration Roles", "Product Engineering", "Growth & Product Ops", "Data Engineering", "Fintech Backend"].map(p => <span key={p} className="rpt-pill rpt-pb">{p}</span>)}
@@ -284,7 +115,7 @@ export default function PuneJobsReport() {
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">The AI role you can actually get as a fresher</div>
-              <p>Most "AI Engineer" job titles require 3+ years. But "AI Implementation Analyst", "LLM Integration Intern", "Prompt Engineer (Entry)", and "AI QA Engineer" are real fresher-accessible titles appearing in Pune right now. The entry bar is one solid AI project: a RAG application, a fine-tuned classifier, or a working agent with tool calls. Build one. Document it publicly. It is worth more than a specialisation certificate.</p>
+              <p>Most "AI Engineer" job titles ask for several years of experience. But "AI Implementation Analyst", "LLM Integration Intern", "Prompt Engineer (Entry)", and "AI QA Engineer" are real fresher-accessible titles appearing in Pune right now. The entry bar is one solid AI project: a RAG application, a fine-tuned classifier, or a working agent with tool calls. Build one. Document it publicly. It is worth more than a specialisation certificate.</p>
             </div>
             <p className="rpt-source">Source: LinkedIn Jobs India April 2026, Naukri.com Pune sector data, Wellfound India, Studojo analysis</p>
           </div>
@@ -293,30 +124,21 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 03</span>
-              <h2 className="rpt-h2">The salary gap is 3x. A product startup and an IT services firm are both called "software engineer."</h2>
-              <p className="rpt-lead">The median fresher CTC in Pune is 4.2 LPA. The top quartile of roles - at funded startups and mid-sized product companies - starts at 7-12 LPA. The difference has nothing to do with the job title and everything to do with company type and the candidate's ability to demonstrate output.</p>
+              <h2 className="rpt-h2">Pay varies widely. A product startup and an IT services firm are both called "software engineer."</h2>
+              <p className="rpt-lead">Fresher pay in Pune varies widely between niche and generic roles. The best-paid roles, at funded startups and mid-sized product companies, start well above a typical IT services offer. The difference has nothing to do with the job title and everything to do with company type and the candidate's ability to demonstrate output.</p>
             </div>
 
             <blockquote className="rpt-pullquote">
-              <p>"Two classmates. Same CGPA. One joined Infosys at 3.6 LPA. One joined a Series B SaaS at 9 LPA. Same city. Same month."</p>
+              <p>"Two classmates. Same CGPA. One joined a large IT services firm. One joined a funded SaaS startup on a far bigger package. Same city. Same month."</p>
             </blockquote>
 
-            <div className="rpt-card">
-              <div className="rpt-card-label">Fresher CTC range by employer type, Pune 2026 (LPA)</div>
-              <div className="rpt-chart-wrap" style={{ height: 300 }}><canvas id="salaryChart"></canvas></div>
-            </div>
 
-            <div className="rpt-stat-row rpt-c3">
-              <div className="rpt-stat"><div className="rpt-val">4.2 LPA</div><div className="rpt-lbl">Median fresher CTC, all sectors, Pune (April 2026)</div></div>
-              <div className="rpt-stat"><div className="rpt-val rpt-b">7-12 LPA</div><div className="rpt-lbl">Typical range at funded product startups and mid-sized SaaS</div></div>
-              <div className="rpt-stat"><div className="rpt-val rpt-b">15 LPA+</div><div className="rpt-lbl">Top-end fintech/startup offers (rare, requires strong portfolio)</div></div>
-            </div>
 
-            <p className="rpt-prose">Big 4 consulting (Deloitte, PwC, EY, KPMG) pays 6-12 LPA for freshers with strong academics and communication skills - but requires a different preparation path than tech roles. MNC IT services (TCS, Infosys, Wipro) start at 3-3.6 LPA with structured training. Funded startups start higher but have less structure - you are expected to contribute from week one. The deciding factor at startups is almost always a portfolio or a take-home project. <strong>At IT services firms, it is your CGPA and aptitude test score. Know which game you are playing before you prepare.</strong></p>
+            <p className="rpt-prose">Large consulting firms pay well for freshers with strong academics and communication skills, but they need a different preparation path than tech roles. Large IT services firms start lower, with structured training. Funded startups start higher but have less structure: you are expected to contribute from week one. The deciding factor at startups is almost always a portfolio or a take-home project. <strong>At IT services firms, it is your CGPA and aptitude test score. Know which game you are playing before you prepare.</strong></p>
 
             <div className="rpt-callout rpt-co">
               <div className="rpt-cl">The CGPA trap</div>
-              <p>Most IT services companies in Pune have a 6.0 or 6.5 CGPA cutoff. Most funded startups do not have a CGPA cutoff at all - they screen on a project or assignment. If your CGPA is below 7.0, your fastest path to a good offer in Pune is not to study harder. It is to build something and apply to companies that screen differently.</p>
+              <p>Most IT services companies in Pune set a CGPA cutoff. Most funded startups do not have a CGPA cutoff at all: they screen on a project or assignment. If your CGPA is near or below those cutoffs, your fastest path to a good offer in Pune is not to study harder. It is to build something and apply to companies that screen differently.</p>
             </div>
             <p className="rpt-source">Source: Glassdoor India salary data 2026, AmbitionBox, LinkedIn Salary Insights, Studojo analysis</p>
           </div>
@@ -327,25 +149,21 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 04</span>
-              <h2 className="rpt-h2">Hinjewadi has 100% of the jobs, but Kharadi and Baner are where the better roles are.</h2>
+              <h2 className="rpt-h2">Hinjewadi has the most jobs, but Kharadi and Baner are where the better roles are.</h2>
               <p className="rpt-lead">Pune's job market is geographically concentrated. But the quality distribution across zones is not equal. Knowing where specific company types cluster changes your commute time, your interview success rate, and your peer network.</p>
             </div>
 
-            <div className="rpt-card">
-              <div className="rpt-card-label">Job posting density by Pune zone (Hinjewadi = 100 index)</div>
-              <div className="rpt-chart-wrap" style={{ height: 260 }}><canvas id="zonesChart"></canvas></div>
-            </div>
 
             <div className="rpt-two-col">
               <div>
                 <div className="rpt-col-head">Zone breakdown</div>
                 <div className="rpt-card" style={{ padding: 20 }}>
                   {[
-                    ["Hinjewadi IT Park", "Phase 1-3: TCS, Infosys, Wipro, Cognizant, Persistent, Cyient. Largest concentration. Primarily IT services."],
-                    ["Kharadi / EON IT Park", "Barclays, Deutsche Bank India, HSBC, Zensar, KPIT. Mix of BFSI tech and product co. Better quality-to-volume ratio."],
-                    ["Magarpatta / Hadapsar", "Sybase, Fiserv, Symantec, mid-size IT. Good for fintech and security roles."],
+                    ["Hinjewadi IT Park", "Phases 1 to 3: large IT services firms and some product companies. Largest concentration. Primarily IT services."],
+                    ["Kharadi / EON IT Park", "Global banks' tech centres, IT services and product companies. Mix of BFSI tech and product co. Better quality-to-volume ratio."],
+                    ["Magarpatta / Hadapsar", "Payments, software and security firms, plus mid-size IT. Good for fintech and security roles."],
                     ["Baner / Banerghatta", "Startups and Series A-B companies. Less density but highest ratio of product and AI roles. Best for portfolio-first applicants."],
-                    ["Viman Nagar / Nagar Road", "Logistics, e-commerce ops, travel tech. Porter, Locus, Thomas Cook ops centers."],
+                    ["Viman Nagar / Nagar Road", "Logistics, e-commerce ops, travel tech. Operations centres for logistics and travel companies."],
                   ].map(([zone, desc]) => (
                     <div key={zone} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: "1px solid #f5f5f5" }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: "#171717" }}>{zone}</div>
@@ -358,12 +176,12 @@ export default function PuneJobsReport() {
                 <div className="rpt-col-head">Zone vs role type match</div>
                 <div className="rpt-card" style={{ padding: 20 }}>
                   {[
-                    ["IT services (TCS, Wipro)", "Hinjewadi Phase 1-2"],
+                    ["IT services", "Hinjewadi Phase 1-2"],
                     ["Product engineering", "Baner, Kharadi"],
                     ["BFSI / Fintech tech", "Kharadi, Magarpatta"],
                     ["AI / ML implementation", "Baner, Hinjewadi Phase 3"],
                     ["Ops / logistics tech", "Viman Nagar, Wakad"],
-                    ["Consulting (Big 4)", "Bund Garden, Camp"],
+                    ["Consulting", "Bund Garden, Camp"],
                     ["Manufacturing / auto", "Pimpri-Chinchwad, Talegaon"],
                   ].map(([role, zone]) => (
                     <div key={role} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #f5f5f5", fontSize: 12 }}>
@@ -375,7 +193,7 @@ export default function PuneJobsReport() {
               </div>
             </div>
 
-            <p className="rpt-prose" style={{ marginTop: 20 }}>Commute is a real filter in Pune. Many freshers underestimate the time cost of Hinjewadi traffic. If you live in Kothrud, Karve Nagar, or Deccan, Hinjewadi at peak hour is a 45-90 minute commute each way. Factor this into your targeting. Baner and Kharadi are more accessible from central Pune. <strong>Hybrid and remote is still limited in Pune - most companies in the IT parks expect 5 days in office, at least for freshers.</strong></p>
+            <p className="rpt-prose" style={{ marginTop: 20 }}>Commute is a real filter in Pune. Many freshers underestimate the time cost of Hinjewadi traffic. If you live in Kothrud, Karve Nagar, or Deccan, Hinjewadi at peak hour can take well over an hour each way. Factor this into your targeting. Baner and Kharadi are more accessible from central Pune. <strong>Hybrid and remote is still limited in Pune: most companies in the IT parks expect freshers in the office full time.</strong></p>
             <p className="rpt-source">Source: LinkedIn Jobs India, Naukri.com location data, Google Maps commute analysis, Studojo field research</p>
           </div>
 
@@ -383,16 +201,12 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 05</span>
-              <h2 className="rpt-h2">The skills gap is specific. SQL, cloud, and system design are the three things blocking 70% of freshers.</h2>
-              <p className="rpt-lead">We analysed 1,200+ entry-level job descriptions in Pune. Most freshers have what companies do not want. They are missing what companies actually screen for.</p>
+              <h2 className="rpt-h2">The skills gap is specific. SQL, cloud, and system design block most freshers.</h2>
+              <p className="rpt-lead">We analysed entry-level job descriptions in Pune. Most freshers have what companies do not want. They are missing what companies actually screen for.</p>
             </div>
 
-            <div className="rpt-card">
-              <div className="rpt-card-label">Skills required in Pune JDs vs % of freshers who can demonstrate them</div>
-              <div className="rpt-chart-wrap" style={{ height: 320 }}><canvas id="skillsGapChart"></canvas></div>
-            </div>
 
-            <p className="rpt-prose">Communication (written English) is the most commonly required skill at 82% of JDs - but only 52% of freshers can demonstrate it credibly in a screening call or written assignment. SQL is required in 72% of JDs but fewer than a third of freshers can write a non-trivial query. Cloud basics (AWS or Azure fundamentals) appear in 65% of JDs - a gap addressable in 2-3 weeks with a free tier account and one small project. <strong>System design at an introductory level is required in 54% of JDs but only 19% of freshers can articulate a basic architecture decision with trade-offs.</strong> This is the single hardest gap to close quickly, but also the one that differentiates most in interviews.</p>
+            <p className="rpt-prose">Communication (written English) is the skill JDs ask for most often, but many freshers cannot demonstrate it credibly in a screening call or written assignment. SQL is asked for in most JDs, but few freshers can write a non-trivial query. Cloud basics (AWS or Azure fundamentals) come up often too, and that gap closes in a few weeks with a free tier account and one small project. <strong>System design at an introductory level is asked for in many JDs, but few freshers can explain a basic architecture decision and its trade-offs.</strong> This is the single hardest gap to close quickly, but also the one that differentiates most in interviews.</p>
 
             <div className="rpt-two-col" style={{ marginTop: 24 }}>
               <div>
@@ -431,9 +245,9 @@ export default function PuneJobsReport() {
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">The practical SQL gap</div>
-              <p>Hiring managers in Pune report that 60-70% of freshers who claim "SQL" on their resume cannot write a GROUP BY with a HAVING clause under interview conditions. The fix is not more theory. It is 20 solved problems on a public platform, linked from your resume. That alone removes the most common early-round screen-out for data, analytics, backend, and ops roles in Pune.</p>
+              <p>Hiring managers in Pune report that many freshers who claim "SQL" on their resume cannot write a GROUP BY with a HAVING clause under interview conditions. The fix is not more theory. It is 20 solved problems on a public platform, linked from your resume. That alone removes the most common early-round screen-out for data, analytics, backend, and ops roles in Pune.</p>
             </div>
-            <p className="rpt-source">Source: Studojo JD analysis (1,200+ listings, April 2026), hiring manager interviews Q1 2026, Naukri fresher skills data</p>
+            <p className="rpt-source">Source: Studojo JD analysis (April 2026), hiring manager interviews Q1 2026, Naukri fresher skills data</p>
           </div>
 
 
@@ -445,17 +259,12 @@ export default function PuneJobsReport() {
               <p className="rpt-lead">COEP, PICT, and VIT Pune have strong placement records. But the companies offering the highest packages are not restricting their search to these colleges. The single most predictive variable for a good offer in Pune in 2026 is a deployed project, not a college name.</p>
             </div>
 
-            <div className="rpt-stat-row rpt-c3">
-              <div className="rpt-stat"><div className="rpt-val rpt-b">71%</div><div className="rpt-lbl">Of funded startup hires in Pune came from non-tier-1 colleges (Studojo analysis, Q1 2026)</div><span className="rpt-delta rpt-du">Up from 58% in 2024</span></div>
-              <div className="rpt-stat"><div className="rpt-val">3.4x</div><div className="rpt-lbl">Higher interview conversion rate for freshers with a deployed project vs those without</div></div>
-              <div className="rpt-stat"><div className="rpt-val rpt-b">1</div><div className="rpt-lbl">Deployed project with a live URL is the single highest-leverage resume addition for Pune freshers</div></div>
-            </div>
 
-            <p className="rpt-prose">Product startups in Pune (and most Kharadi-based BFSI tech companies) have stopped filtering by college and started filtering by output. The screening process is typically: resume screen (ATS for keywords + project check) + take-home assignment + technical interview. If you have no deployed project and no documented work, you do not pass the first screen regardless of your college. COEP and PICT still matter for IT services campus placements and for some MNC programs - but those companies pay 3.5-5 LPA. The companies paying 7-15 LPA do not care where you studied.</p>
+            <p className="rpt-prose">Product startups in Pune (and most Kharadi-based BFSI tech companies) have stopped filtering by college and started filtering by output. The screening process is typically: resume screen (ATS for keywords + project check) + take-home assignment + technical interview. If you have no deployed project and no documented work, you do not pass the first screen regardless of your college. COEP and PICT still matter for IT services campus placements and for some MNC programs, but those companies pay less. The companies paying the most do not care where you studied.</p>
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">The one thing that changes your odds in Pune</div>
-              <p>One deployed project - an app with a live URL, a script that solves a real problem and is documented on GitHub, an AI tool with a working demo - changes your interview-to-offer rate more than any other single action. Most Pune freshers have a "project" that only runs locally and is not documented. That is not a project. Push it to GitHub. Deploy it for free on Render or Railway. Write 200 words in the README about what it does and what you learned. That is what gets you called.</p>
+              <p>One deployed project (an app with a live URL, a script that solves a real problem and is documented on GitHub, an AI tool with a working demo) changes your interview-to-offer rate more than any other single action. Most Pune freshers have a "project" that only runs locally and is not documented. That is not a project. Push it to GitHub. Deploy it for free on Render or Railway. Write 200 words in the README about what it does and what you learned. That is what gets you called.</p>
             </div>
             <p className="rpt-source">Source: Studojo placement data Q1 2026, LinkedIn recruiter interviews, Wellfound India hiring patterns</p>
           </div>
@@ -464,21 +273,16 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 07</span>
-              <h2 className="rpt-h2">Internships in Pune convert to full-time at 64% at funded startups. Campus placements convert at 91% - but for lower packages.</h2>
+              <h2 className="rpt-h2">Internships at funded Pune startups often turn into full-time jobs. Campus placements are more certain, but for lower packages.</h2>
               <p className="rpt-lead">Campus placements are predictable and lower-risk. Off-campus applications to funded startups are higher-effort but lead to significantly better packages. The two paths require completely different preparation.</p>
             </div>
 
-            <div className="rpt-stat-row rpt-c3">
-              <div className="rpt-stat"><div className="rpt-val rpt-b">64%</div><div className="rpt-lbl">Intern-to-full-time conversion rate at funded Pune startups (Series A-C)</div><span className="rpt-delta rpt-du">Highest among all routes</span></div>
-              <div className="rpt-stat"><div className="rpt-val">91%</div><div className="rpt-lbl">Campus placement offer acceptance-to-joining rate (IT services, all Pune colleges)</div><span className="rpt-delta rpt-dn">High volume, lower CTC</span></div>
-              <div className="rpt-stat"><div className="rpt-val rpt-o">38%</div><div className="rpt-lbl">Students who apply off-campus to funded startups alongside campus placements</div></div>
-            </div>
 
-            <p className="rpt-prose">The most effective strategy for a Pune student in 2026 is to run both tracks in parallel. Sit for campus placements (especially for IT services and consulting) as a floor - it guarantees a job. Simultaneously spend 10 hours a week on off-campus applications to funded startups via LinkedIn, Wellfound, and company career pages. The off-campus track takes longer but the upside is 2-3x the package. Most students do not run both tracks because campus placement season feels all-consuming. It should not be. The prep for off-campus (portfolio, SQL practice, system design basics) is independent of aptitude tests and group discussions.</p>
+            <p className="rpt-prose">The most effective strategy for a Pune student in 2026 is to run both tracks in parallel. Sit for campus placements (especially for IT services and consulting) as a floor: it guarantees a job. Simultaneously spend 10 hours a week on off-campus applications to funded startups via LinkedIn, Wellfound, and company career pages. The off-campus track takes longer but the upside is a much bigger package. Most students do not run both tracks because campus placement season feels all-consuming. It should not be. The prep for off-campus (portfolio, SQL practice, system design basics) is independent of aptitude tests and group discussions.</p>
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">How internships work as a shortcut</div>
-              <p>An intern at a funded Pune startup who delivers measurable output - a feature shipped, a data pipeline running, a growth experiment with a number attached - converts to full-time in 64% of cases, typically at a 30-50% higher package than a direct fresher hire from the same company would get. The intern-to-hire path is faster and better compensated. The constraint is getting the internship - which again comes back to the portfolio.</p>
+              <p>An intern at a funded Pune startup who delivers measurable output (a feature shipped, a data pipeline running, a growth experiment with a number attached) has a strong chance of a full-time offer, often at a higher package than a direct fresher hire from the same company would get. The intern-to-hire path is faster and better compensated. The constraint is getting the internship, which again comes back to the portfolio.</p>
             </div>
             <p className="rpt-source">Source: Studojo intern outcomes survey 2025, LinkedIn India career data, Internshala Pune conversion study</p>
           </div>
@@ -487,11 +291,11 @@ export default function PuneJobsReport() {
           <div className="rpt-finding">
             <div className="rpt-finding-header">
               <span className="rpt-finding-num rpt-finding-num-blue">Finding 08</span>
-              <h2 className="rpt-h2">70% of applications in Pune are screened by ATS before a human sees them. Most Pune freshers are writing resumes for humans.</h2>
-              <p className="rpt-lead">At any Pune company with more than 100 employees, your resume hits an ATS before it hits a recruiter. Most freshers from Pune colleges are still submitting Word documents with tables, columns, and design elements that ATS systems cannot parse. They wonder why they never hear back.</p>
+              <h2 className="rpt-h2">At most Pune companies, an ATS screens your application before a human sees it. Most Pune freshers are writing resumes for humans.</h2>
+              <p className="rpt-lead">At most mid-sized and large Pune companies, your resume hits an ATS before it hits a recruiter. Most freshers from Pune colleges are still submitting Word documents with tables, columns, and design elements that ATS systems cannot parse. They wonder why they never hear back.</p>
             </div>
 
-            <p className="rpt-prose">ATS systems screen on keyword matching. A JD that says "REST API development" will filter out a resume that says "built web services" - even if the candidate has the exact skill. The fix is not to game the ATS. It is to mirror the language of the JD in your resume, naturally, in the context of real experience. A Pune fresher applying to a product startup should not have a resume that looks like it was designed for a TCS campus drive. The template, language, and structure are different.</p>
+            <p className="rpt-prose">ATS systems screen on keyword matching. A JD that says "REST API development" will filter out a resume that says "built web services", even if the candidate has the exact skill. The fix is not to game the ATS. It is to mirror the language of the JD in your resume, naturally, in the context of real experience. A Pune fresher applying to a product startup should not have a resume that looks like it was designed for an IT services campus drive. The template, language, and structure are different.</p>
 
             <div className="rpt-card">
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
@@ -511,9 +315,9 @@ export default function PuneJobsReport() {
                     bad: false,
                     items: [
                       "Built REST API with Java Spring Boot, MySQL (deployed on Render)",
-                      "Technical write-up: [link] - demonstrates written English",
+                      "Technical write-up: [link], which demonstrates written English",
                       "Owned backend for [feature]: reduced response time by X%",
-                      "LeetCode: 50+ problems solved (linked) - DSA is demonstrated, not claimed",
+                      "LeetCode: 50+ problems solved (linked), so DSA is demonstrated, not claimed",
                     ],
                   },
                 ].map(({ label, bad, items }) => (
@@ -532,7 +336,7 @@ export default function PuneJobsReport() {
 
             <div className="rpt-callout rpt-cb">
               <div className="rpt-cl">The Pune-specific resume problem</div>
-              <p>Campus placement cells at Pune colleges often give students a standard template that formats well for IT services recruiting - two columns, a header with a photo, all skills listed as "Proficient / Familiar / Beginner". This format fails ATS systems and looks wrong to product startup recruiters. Use a single-column, clean text resume for off-campus applications. Keep the college template for campus drives only.</p>
+              <p>Campus placement cells at Pune colleges often give students a standard template that formats well for IT services recruiting: two columns, a header with a photo, all skills listed as "Proficient / Familiar / Beginner". This format fails ATS systems and looks wrong to product startup recruiters. Use a single-column, clean text resume for off-campus applications. Keep the college template for campus drives only.</p>
             </div>
             <p className="rpt-source">Source: Studojo resume analysis data 2025-2026, Jobscan ATS research, Pune recruiter interviews Q1 2026</p>
           </div>

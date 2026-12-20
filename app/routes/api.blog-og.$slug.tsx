@@ -62,11 +62,22 @@ function safe(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+// SEO-CTR1 (19 Dec 2026): Google read the title inside these SVGs and ranked the image URL as a page, above the post
+// itself. An HTTP canonical points each cover at its post (no noindex: it stays usable as a search thumbnail). Only for
+// a real post; the slug is percent-encoded so nothing odd (CR, LF, angle brackets) can reach the header.
+export function canonicalLinkHeader(slug: string): string | null {
+  let enc: string;
+  try { enc = encodeURIComponent(slug); } catch { return null; }
+  if (!enc || /[\r\n<>]/.test(enc)) return null;
+  return `<https://studojo.com/blog/${enc}>; rel="canonical"`;
+}
+
 export async function loader({ params }: Route.LoaderArgs) {
   const { slug } = params;
   let title = "Studojo";
   let category = "internships";
   let readingTime = 0;
+  let canonical: string | null = null;
 
   try {
     const result = await db.execute(
@@ -77,6 +88,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       title = row.title ?? title;
       category = (Array.isArray(row.categories) ? row.categories[0] : row.categories) ?? category;
       readingTime = Number(row.reading_time) || 0;
+      canonical = canonicalLinkHeader(slug ?? "");
     }
   } catch { /* fallback */ }
 
@@ -267,10 +279,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   </g>
 </svg>`;
 
-  return new Response(svg, {
-    headers: {
-      "Content-Type": "image/svg+xml",
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
-    },
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": "image/svg+xml",
+    "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+  };
+  if (canonical) headers.Link = canonical;
+  return new Response(svg, { headers });
 }

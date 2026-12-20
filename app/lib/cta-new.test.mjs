@@ -74,7 +74,7 @@ assert.match(r.content, /^<h2>Why email\?<\/h2><p>Facts stay: 242 applications p
 assert.match(r.content, /<div data-studojo-cta="stu"><\/div>/);
 assert.match(r.content, /<a href="https:\/\/platform\.studojo\.com\/join\?via=blog-my-post&amp;how=voice" data-stu-start="">start a call with Stu<\/a>, Studojo's career agent\./);
 assert.match(r.content, /Try <a href="https:\/\/platform\.studojo\.com\/join\?via=blog-my-post&amp;how=voice" data-stu-start="">Stu, Studojo's career agent<\/a> today\./, "a bare domain link becomes words");
-assert.match(r.content, /8,700\+ students have signed up to Studojo\./);
+assert.doesNotMatch(r.content, /signed up|8,[57]00/, "no user count (owner, 9 Dec)");
 assert.match(r.content, /<p>You start with one short call with Stu\.<\/p><table><tr><td>Setup<\/td><td>One short call with Stu<\/td>/, "the old setup line");
 assert.deepEqual(r.counts, { claims: 1, setup: 2, placeholders: 1, rewrites: 1, fallbackLinks: 1, fallbackText: 1 });
 assert.equal(mig.migratePost(r.content, "my-post", ORIGIN, rewrites).content, r.content, "a migrated post comes back unchanged");

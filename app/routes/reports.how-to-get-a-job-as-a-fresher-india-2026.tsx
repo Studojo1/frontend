@@ -584,7 +584,7 @@ export default function FresherJobIndiaReport() {
               <span className="pq-source">The Studojo rule for every first email</span>
             </div>
             <p>Follow up once, politely, after about a week if you hear nothing. Then move on to the next team lead. Replies are not guaranteed, so you write to more than one company, but every email is written for one person.</p>
-            <p>We built Studojo to do exactly this. It finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. 8,700+ students have signed up to Studojo.</p>
+            <p>We built Studojo to do exactly this. It finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail.</p>
           </div>
 
           {/* FAQ */}

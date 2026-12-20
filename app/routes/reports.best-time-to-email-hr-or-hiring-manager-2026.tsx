@@ -570,7 +570,7 @@ export default function BestTimeToEmailReport() {
             </div>
             <p>We built Studojo for the part that matters most. It finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail.</p>
             <div className="highlight">
-              <strong>8,700+ students have signed up to Studojo.</strong> Replies are not guaranteed, at any hour.
+              Replies are not guaranteed, at any hour.
             </div>
           </div>
 

@@ -547,7 +547,7 @@ export default function AiRecruitersScreeningReport() {
             </div>
             <p>We built Studojo for exactly this. Studojo finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail.</p>
             <div className="callout">
-              <strong>So far:</strong> 8,700+ students have signed up to Studojo. Replies are not guaranteed. A person reading your email is still a better shot than a bot ranking your file.
+              Replies are not guaranteed. A person reading your email is still a better shot than a bot ranking your file.
             </div>
           </div>
 

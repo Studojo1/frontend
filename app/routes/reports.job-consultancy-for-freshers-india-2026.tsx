@@ -175,7 +175,7 @@ const reportCSS = `
   .kf-check { width: 20px; height: 20px; border-radius: 6px; background: #8B5CF6; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
   .kf-item strong { color: #6d28d9; }
 
-  .stat-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .stat-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   @media (max-width: 640px) { .stat-bar { grid-template-columns: 1fr; } .rpt-hero h1 { font-size: 32px; } }
   .stat-card { background: #fff; border: 2px solid #171717; border-radius: 16px; box-shadow: 4px 4px 0 #171717; padding: 24px 26px; }
   .stat-card .sc-num { font-size: 42px; font-weight: 700; color: #8B5CF6; letter-spacing: -2px; line-height: 1; margin-bottom: 6px; }
@@ -385,11 +385,6 @@ export default function JobConsultancyForFreshersReport() {
               <div className="sc-label">plus about 10% of first-year salary is what reverse recruiters are reported to charge job seekers</div>
               <div className="sc-source">Fortune, 25 March 2026 (reported)</div>
             </div>
-            <div className="stat-card">
-              <div className="sc-num">8,700+</div>
-              <div className="sc-label">students have signed up to Studojo</div>
-              <div className="sc-source">Studojo's own records, November 2026</div>
-            </div>
           </div>
 
           {/* Section 1 */}
@@ -578,7 +573,7 @@ export default function JobConsultancyForFreshersReport() {
               </div>
             </div>
             <p>What works is emailing the person who actually hires: the hiring manager or team lead. Keep it short, personal and specific, send it from your own email address, and follow up once. No fee, no middleman, and you decide who sees you and what they read.</p>
-            <p>Studojo does this for you. It finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. 8,700+ students have signed up to Studojo. Replies are not guaranteed, and nobody honest will promise you one.</p>
+            <p>Studojo does this for you. It finds the person who can actually hire you (the hiring manager or team lead, not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. Replies are not guaranteed, and nobody honest will promise you one.</p>
             <div className="pull-quote">
               <p>"If someone has to be paid to stand between you and the hiring manager, ask why they need to be there at all."</p>
               <span className="pq-source">The Studojo view on middlemen</span>

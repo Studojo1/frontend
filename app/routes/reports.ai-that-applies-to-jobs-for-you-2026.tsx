@@ -559,7 +559,7 @@ export default function AiThatAppliesToJobsReport() {
               <span className="pq-source">Studojo's verdict on AI auto-apply tools</span>
             </div>
             <p>We built Studojo to do exactly this. It finds the person who can actually hire you, verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail.</p>
-            <p>So far, 8,700+ students have signed up to Studojo. Replies are not guaranteed. But one real email to the right person is a better bet than a thousand applications in a queue.</p>
+            <p>Replies are not guaranteed. But one real email to the right person is a better bet than a thousand applications in a queue.</p>
           </div>
 
           {/* FAQ */}

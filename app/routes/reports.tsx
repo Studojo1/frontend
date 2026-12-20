@@ -6258,7 +6258,7 @@ const REPORTS = [
     title: "Pune's Job Market in 2026: What Students Are Actually Walking Into",
     subtitle: "Q1 2026",
     excerpt:
-      "4,800+ openings. A 3x salary gap between niche and generic roles. And why Hinjewadi isn't the only game in town anymore.",
+      "Where the entry-level openings are. Why pay varies widely between niche and generic roles. And why Hinjewadi isn't the only game in town anymore.",
     category: "City Report",
     type: "Cities" as ReportType,
     date: "April 2026",

@@ -499,7 +499,7 @@ export default function JobSearchTipsReport() {
               <span className="pq-source">The Studojo position</span>
             </div>
             <div className="highlight">
-              <strong>The fastest way to follow the top tip is Studojo.</strong> It finds the person who can actually hire you, verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. 8,700+ students have signed up to Studojo. Replies are not guaranteed.
+              <strong>The fastest way to follow the top tip is Studojo.</strong> It finds the person who can actually hire you, verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. Replies are not guaranteed.
             </div>
           </div>
 

@@ -602,7 +602,7 @@ export default function BypassAtsReport() {
               <div className="blist-item"><div className="blist-dot" /><span><strong>4. Send from your own address, then follow up once.</strong> A real name in a real inbox.</span></div>
             </div>
             <div className="highlight">
-              We built Studojo to do exactly this. It <strong>finds the person who can actually hire you, verifies their email address, writes a personal email for that one person</strong> based on your background and their work, and <strong>sends it from your own Gmail</strong>. 8,700+ students have signed up to Studojo. Replies are not guaranteed, but a person sees you before the queue does.
+              We built Studojo to do exactly this. It <strong>finds the person who can actually hire you, verifies their email address, writes a personal email for that one person</strong> based on your background and their work, and <strong>sends it from your own Gmail</strong>. Replies are not guaranteed, but a person sees you before the queue does.
             </div>
           </div>
 
