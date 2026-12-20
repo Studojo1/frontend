@@ -184,7 +184,7 @@ const reportCSS = `
   .kf-check { width: 20px; height: 20px; border-radius: 6px; background: #8B5CF6; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
   .kf-item strong { color: #6d28d9; }
 
-  .stat-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .stat-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   @media (max-width: 640px) { .stat-bar { grid-template-columns: 1fr; } .rpt-hero h1 { font-size: 32px; } }
   .stat-card { background: #fff; border: 2px solid #171717; border-radius: 16px; box-shadow: 4px 4px 0 #171717; padding: 24px 26px; }
   .stat-card .sc-num { font-size: 42px; font-weight: 700; color: #8B5CF6; letter-spacing: -2px; line-height: 1; margin-bottom: 6px; }
@@ -398,11 +398,6 @@ export default function AiJobMatchingReport() {
               <div className="sc-label">typical success rate cited for a single online application</div>
               <div className="sc-source">The Interview Guys, April 2026 (reported)</div>
             </div>
-            <div className="stat-card">
-              <div className="sc-num">8,700+</div>
-              <div className="sc-label">students have signed up to Studojo</div>
-              <div className="sc-source">Studojo's own records, November 2026</div>
-            </div>
           </div>
 
           {/* Section 1 */}
@@ -571,7 +566,7 @@ export default function AiJobMatchingReport() {
               </div>
             </div>
             <div className="highlight">
-              <strong>8,700+ students have signed up to Studojo.</strong> Replies are not guaranteed. The difference is that your email lands with a person, not in a queue.
+              Replies are not guaranteed. The difference is that your email lands with a person, not in a queue.
             </div>
             <div className="pull-quote">
               <p>"A posting cannot hire you. A person can. Match to the person."</p>

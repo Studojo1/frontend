@@ -555,7 +555,7 @@ export default function HowLongToGetAJobReport() {
                 <canvas id="hljFixChart" />
               </div>
             </div>
-            <p>We built Studojo to do exactly this. It finds the person who can actually hire you (not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail. 8,700+ students have signed up to Studojo.</p>
+            <p>We built Studojo to do exactly this. It finds the person who can actually hire you (not a generic HR inbox), verifies their email address, writes a personal email for that one person based on your background and their work, and sends it from your own Gmail.</p>
             <div className="pull-quote">
               <p>"If nobody who can hire you has read your name yet, your job search clock has not really started."</p>
               <span className="pq-source">The Studojo rule for job search timing</span>

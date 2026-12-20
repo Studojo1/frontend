@@ -27,21 +27,40 @@ export function stuCardHtml(href: string): string {
 
 // QA-FIX (2 Nov 2026): the blog's posts live in the database (production only) and still carry the retired product's
 // claims: "8,500+ students signed up, 4,000+ matched with hiring managers and 28,000+ personal emails sent..." (old
-// counts; the account count is about 8,700), "a one-time payment, not a subscription" (old pricing), and "people
-// sourced from 20,000+ databases" (unproven). They are rewritten as the page renders, so every post is fixed without
-// editing 46 rows by hand. Pure, for tests (app/lib/site-v2.test.mjs). Competitors' own pricing lines are kept.
-export const SIGNED_UP_LINE = "8,700+ students have signed up to Studojo.";
+// counts), "a one-time payment, not a subscription" (old pricing), and "people sourced from 20,000+ databases"
+// (unproven). They are rewritten as the page renders, so every post is fixed without editing 46 rows by hand. Pure, for
+// tests (app/lib/site-v2.test.mjs). Competitors' own pricing lines are kept.
+// SEO-CTR1 (19 Dec 2026; the owner's rule since 9 Dec: no user counts anywhere): the count sentence goes entirely, the
+// old one and the sign-up line the 4 Nov migration (blog-cta-migrate.ts) wrote into the rows in its place, with any
+// "So far:" lead. A paragraph left empty goes with it.
 export const PRICE_LINE =
   "Talking to Stu is free, and so are your top matches every day. You pay to see every match, and emailing the people hiring uses credits.";
 const APOS = "(?:'|&#39;|&#x27;|&rsquo;|\u2019)";
-const OLD_COUNTS = new RegExp(
-  `(?:(?:So far|(?:Our|The) (?:numbers|counts?|scale) so far)[,:]\\s*)?8,500\\+ students (?:have )?signed up, 4,000\\+ (?:have been )?matched with hiring managers and 28,000\\+ personal emails (?:sent|have gone out) from students${APOS} own Gmail \\(Studojo${APOS}s own records, September 2026\\)\\.`,
-  "gi",
-);
+const OLD_COUNT = `8,500\\+ students (?:have )?signed up, 4,000\\+ (?:have been )?matched with hiring managers and 28,000\\+ personal emails (?:sent|have gone out) from students${APOS} own Gmail \\(Studojo${APOS}s own records, September 2026\\)`;
+const SIGNED_UP = "[0-9][0-9,]*\\+ students have signed up to Studojo";
+const COUNT = new RegExp(`(?:${OLD_COUNT}|${SIGNED_UP})\\.?`, "gi");
+const LEAD = "(?:So far|(?:Our|The) (?:numbers|counts?|scale) so far)";
+const MARK = "\uE000"; // a private-use character, never in post HTML
+const WRAPPED = new RegExp(`<(strong|b)>\\s*${MARK}\\s*</\\1>\\.?`, "gi"); // <strong>count.</strong>
+const WRAPPED_LEAD = new RegExp(`<(strong|b)>\\s*${LEAD}\\s*[,:]?\\s*</\\1>\\s*[,:]?\\s*${MARK}`, "gi"); // <strong>So far:</strong> count
+const PLAIN_LEAD = new RegExp(`${LEAD}\\s*[,:]\\s*${MARK}`, "gi"); // So far, count
+
+/** The count sentence out: a paragraph it fills goes, at the end of a block the space before it goes, else the space after. */
+function dropCounts(html: string): string {
+  const out = html.replace(COUNT, MARK);
+  if (out === html) return html;
+  return out
+    .replace(WRAPPED, MARK)
+    .replace(WRAPPED_LEAD, MARK)
+    .replace(PLAIN_LEAD, MARK)
+    .replace(new RegExp(`<p\\b[^>]*>\\s*${MARK}\\s*</p>`, "gi"), "")
+    .replace(new RegExp(`\\s*${MARK}\\s*(?=</)`, "g"), "")
+    .replace(new RegExp(`${MARK}\\s*`, "g"), "");
+}
 
 export function fixBlogClaims(html: string): string {
   if (!html) return html;
-  let out = html.replace(OLD_COUNTS, SIGNED_UP_LINE);
+  let out = dropCounts(html);
   // A sentence on Studojo's old one-time price: the 20,000+ databases ones go, the rest say what is paid for today.
   // A dropped sentence that followed a colon (a link's "...with Studojo</a>: setup takes...") leaves a period instead.
   out = out.replace(/(:?)([^.<>:]*\bone-time payment\b[^.<>]*\.)/gi, (all, colon: string, m: string) => {

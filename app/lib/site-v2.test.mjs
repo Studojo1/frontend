@@ -181,7 +181,8 @@ const PINNED = {
   // SEO-W3 (10 Dec): 30 REPORTS entries (internships by city, state and field; research and sector reports) with their routes, sitemap and llms.txt entries, nothing else changed
   // SEO-W4 (11 Dec): 23 REPORTS entries (internships by state, city and field; title studies) dated 11 to 16 Dec, each listed from its own IST day, with their routes and sitemap entries, nothing else changed
   // SEO day 50 (15 Dec): one REPORTS entry for fresher-hiring-outlook-india-2027 (its route and sitemap entry too), nothing else changed
-  "routes/reports.tsx": "1237d34bdcb8f438", // re-pinned 15 Dec for fresher-hiring-outlook-india-2027 (REPORTS entry only); before that 11 Dec for SEO-W4
+  // SEO-CTR1 (19 Dec): the pune-jobs-2026 REPORTS excerpt loses its unsourced numbers, nothing else changed
+  "routes/reports.tsx": "42be3feb1fcfdb01", // re-pinned 19 Dec; before that 15 Dec for fresher-hiring-outlook-india-2027 (REPORTS entry only), 11 Dec for SEO-W4
   // 11 Nov: re-pinned to the actual hash; terms.tsx was changed on relaunch/site by c9c1fc95 ("Terms: section 5 says
   // how Stu's sending differs") without updating this pin, which left the Tests check red for every PR. Content unchanged.
   "routes/terms.tsx": "7d0e2c9f1c7f16ae",
@@ -260,17 +261,25 @@ assert.doesNotMatch(read("components/site-b2c/site.css"), /\.sv-stu[^{]*\{[^}]*(
 
 // QA-FIX (2 Nov 2026): the database's posts lose the retired product's counts, price and "20,000+ databases" as they render.
 {
-  const { fixBlogClaims, processBlogHtmlB2c, SIGNED_UP_LINE, PRICE_LINE } = await import("../components/site-b2c/blog/blog-b2c.ts");
+  const { fixBlogClaims, processBlogHtmlB2c, PRICE_LINE } = await import("../components/site-b2c/blog/blog-b2c.ts");
   const old = "So far, 8,500+ students signed up, 4,000+ matched with hiring managers and 28,000+ personal emails sent from students' own Gmail (Studojo's own records, September 2026). Replies are not guaranteed.";
-  assert.equal(fixBlogClaims(`<p>${old}</p>`), `<p>${SIGNED_UP_LINE} Replies are not guaranteed.</p>`);
-  assert.equal(fixBlogClaims("<p>The numbers so far: 8,500+ students signed up, 4,000+ matched with hiring managers and 28,000+ personal emails sent from students&#39; own Gmail (Studojo&#39;s own records, September 2026).</p>"), `<p>${SIGNED_UP_LINE}</p>`);
+  // SEO-CTR1 (19 Dec): no user counts anywhere (owner, 9 Dec); the count sentence goes, old wording or the migration's.
+  assert.equal(fixBlogClaims(`<p>${old}</p>`), "<p>Replies are not guaranteed.</p>");
+  assert.equal(fixBlogClaims("<p>The numbers so far: 8,500+ students signed up, 4,000+ matched with hiring managers and 28,000+ personal emails sent from students&#39; own Gmail (Studojo&#39;s own records, September 2026).</p><p>Next.</p>"), "<p>Next.</p>");
+  assert.equal(fixBlogClaims("<p>8,700+ students have signed up to Studojo. Replies are not guaranteed.</p>"), "<p>Replies are not guaranteed.</p>");
+  assert.equal(fixBlogClaims("<p><strong>So far:</strong> 8,700+ students have signed up to Studojo. Replies are not guaranteed.</p>"), "<p>Replies are not guaranteed.</p>");
+  assert.equal(fixBlogClaims("<p>It sends it. So far, <strong>8,700+ students have signed up to Studojo</strong>. Replies are not guaranteed.</p>"), "<p>It sends it. Replies are not guaranteed.</p>");
+  assert.equal(fixBlogClaims("<p><strong>It sends it from your Gmail. 8,700+ students have signed up to Studojo.</strong> Next.</p>"), "<p><strong>It sends it from your Gmail.</strong> Next.</p>");
+  assert.equal(fixBlogClaims("<h2>A</h2><p>8,700+ students have signed up to Studojo.</p><p>B</p>"), "<h2>A</h2><p>B</p>");
+  assert.equal(fixBlogClaims("<p>It found 8,700 listings.</p>"), "<p>It found 8,700 listings.</p>", "other numbers stay");
   assert.equal(fixBlogClaims("<p>Studojo writes it. The people come sourced from 20,000+ databases, and it is a one-time payment, not a subscription. Try it.</p>"), "<p>Studojo writes it. Try it.</p>");
   assert.equal(fixBlogClaims("<p>Studojo sends it. It is a one-time payment, not a subscription, so there is no renewal date to race.</p>"), `<p>Studojo sends it. ${PRICE_LINE}</p>`);
   assert.equal(fixBlogClaims("<td>One-time payment, not a subscription</td>"), "<td>Free to start, then credits to email the people hiring</td>");
   assert.equal(fixBlogClaims("<p>It is a yearly subscription, not a one-time payment.</p>"), "<p>It is a yearly subscription, not a one-time payment.</p>", "a rival's own pricing stays");
   assert.equal(fixBlogClaims('<p>Use <a href="/x">Studojo</a>: setup takes about 2 minutes, the people come sourced from 20,000+ databases, and it is a one-time payment, not a subscription. Next.</p>'), '<p>Use <a href="/x">Studojo</a>. Next.</p>');
   assert.equal(fixBlogClaims("<p>It finds the team lead, with people sourced from 20,000+ databases. Good.</p>"), "<p>It finds the team lead. Good.</p>");
-  assert.doesNotMatch(processBlogHtmlB2c(`<p>${old}</p>`, "/b2cnew/join"), /8,500|4,000\+|28,000\+/, "the post page runs it");
+  assert.doesNotMatch(processBlogHtmlB2c(`<p>${old}</p>`, "/b2cnew/join"), /8,500|4,000\+|28,000\+|signed up/, "the post page runs it");
+  assert.doesNotMatch(processBlogHtmlB2c("<p>8,700+ students have signed up to Studojo.</p>", "/b2cnew/join"), /8,700|signed up/);
 }
 
 console.log("site-v2: ok");
