@@ -1,9 +1,15 @@
 import db from "~/lib/db";
 import { sql } from "drizzle-orm";
 import { emailerLive } from "~/lib/emailer/live";
-import { HIDDEN_BLOG_SLUGS, hiddenFromSearch } from "~/lib/search-hidden";
+import { HIDDEN_BLOG_SLUGS, hiddenFromSearch, removedSitemapXml } from "~/lib/search-hidden";
 
-export async function loader() {
+export async function loader({ request }: { request: Request }) {
+  // SEO-CUT2: the temporary sitemap of hidden and removed pages (search-hidden.ts), until 13 Jan 2027.
+  if (new URL(request.url).searchParams.get("set") === "removed") {
+    return new Response(removedSitemapXml(), {
+      headers: { "Content-Type": "application/xml", "Cache-Control": "public, max-age=3600, s-maxage=3600" },
+    });
+  }
   const baseUrl = "https://studojo.com";
 
   // Static pages
