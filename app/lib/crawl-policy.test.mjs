@@ -10,7 +10,7 @@ const { default: handleRequest } = await import("../entry.server.tsx");
 const { loader: robots } = await import("../routes/robots.txt.tsx");
 
 // ── 1. The pages search engines may index.
-for (const p of ["/", "/blog", "/blog/", "/blog/how-to-email-a-hiring-manager", "/reports", "/reports/ghost-jobs-2026", "/terms", "/privacy", "/refund-policy", "/terms/", "/tools/emailer", "/tools/emailer/"])
+for (const p of ["/", "/blog", "/blog/", "/blog/how-to-email-a-hiring-manager", "/reports", "/reports/summer-internships-2027-india", "/terms", "/privacy", "/refund-policy", "/terms/", "/tools/emailer", "/tools/emailer/"])
   assert.equal(indexablePath(p), true, p);
 for (const p of ["/about", "/contact", "/sensei", "/mesa", "/go/li-dm", "/time-machine", "/auth", "/settings", "/asha/my-project", "/blogger", "/reportsx", "/terms-old", "/api/journey", "/tools", "/tools/emailer/s/abc123", "/tools/emailerx"])
   assert.equal(indexablePath(p), false, p);
@@ -92,7 +92,7 @@ for (const bot of ["facebookexternalhit", "LinkedInBot", "Twitterbot", "WhatsApp
 
 // ── 3. The header on the real page handler: noindex outside the indexable pages, on studojo.com only.
 const head = (host, path) => handleRequest(new Request(`https://${host}${path}`, { method: "HEAD", headers: { host } }), 200, new Headers(), {}, {});
-for (const p of ["/", "/blog/how-to-email-a-hiring-manager", "/reports/ghost-jobs-2026", "/terms", "/privacy", "/refund-policy"])
+for (const p of ["/", "/blog/how-to-email-a-hiring-manager", "/reports/summer-internships-2027-india", "/terms", "/privacy", "/refund-policy"])
   assert.equal((await head("studojo.com", p)).headers.get("x-robots-tag"), null, p);
 for (const p of ["/about", "/contact", "/sensei", "/asha/my-project", "/time-machine"])
   assert.equal((await head("studojo.com", p)).headers.get("x-robots-tag"), CRAWL_NOINDEX, p);

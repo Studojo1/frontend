@@ -1,6 +1,7 @@
 import db from "~/lib/db";
 import { sql } from "drizzle-orm";
 import { emailerLive } from "~/lib/emailer/live";
+import { HIDDEN_BLOG_SLUGS, hiddenFromSearch } from "~/lib/search-hidden";
 
 export async function loader() {
   const baseUrl = "https://studojo.com";
@@ -667,8 +668,9 @@ export async function loader() {
     }
   }
 
+  // SEO-CUT1: pages hidden from search (search-hidden.ts) leave the sitemap.
   const urls = [
-    ...staticPages.map(
+    ...staticPages.filter((page) => !hiddenFromSearch(page.loc)).map(
       (page) => `
   <url>
     <loc>${baseUrl}${page.loc}</loc>${lastmodTag(reportLastmod[page.loc])}
@@ -676,7 +678,7 @@ export async function loader() {
     <priority>${page.priority}</priority>
   </url>`
     ),
-    ...blogPosts.map(
+    ...blogPosts.filter((post) => !HIDDEN_BLOG_SLUGS.has(String(post.slug).toLowerCase())).map(
       (post) => `
   <url>
     <loc>${baseUrl}/blog/${encodeURIComponent(post.slug)}</loc>${lastmodTag(day(post.updated_at) ?? day(post.published_at))}
