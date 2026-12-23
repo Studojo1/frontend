@@ -3,7 +3,7 @@
 // sitemap. Pages that earned a click are untouched.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HIDDEN_BLOG_SLUGS, HIDDEN_REPORT_SLUGS, hiddenFromSearch } from "./search-hidden.ts";
+import { HIDDEN_BLOG_SLUGS, HIDDEN_REPORT_SLUGS, REMOVED_BLOG_SLUGS, hiddenFromSearch, removedSitemapXml } from "./search-hidden.ts";
 import { CRAWL_NOINDEX } from "./crawl-policy.ts";
 
 const { default: handleRequest } = await import("../entry.server.tsx");
@@ -38,5 +38,21 @@ assert.match(post, /HIDDEN_BLOG_SLUGS\.has\(String\(post\.slug\)\.toLowerCase\(\
 const sitemap = readFileSync(new URL("../routes/sitemap.xml.tsx", import.meta.url), "utf8");
 assert.match(sitemap, /staticPages\.filter\(\(page\) => !hiddenFromSearch\(page\.loc\)\)/);
 assert.match(sitemap, /blogPosts\.filter\(\(post\) => !HIDDEN_BLOG_SLUGS\.has\(String\(post\.slug\)\.toLowerCase\(\)\)\)/);
+
+// ── 5. SEO-CUT2: the temporary sitemap lists all 800 hidden or removed pages, dated the day of the cut, until 13 Jan
+// 2027 (IST), then nothing. The main sitemap is unchanged.
+assert.equal(REMOVED_BLOG_SLUGS.size, 54);
+for (const s of REMOVED_BLOG_SLUGS) assert.equal(HIDDEN_BLOG_SLUGS.has(s), false, `${s} is on both lists`);
+const live = removedSitemapXml(new Date("2026-12-23T12:00:00Z"));
+const locs = [...live.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+assert.equal(locs.length, 800);
+assert.equal(new Set(locs).size, 800, "no duplicates");
+assert.ok(locs.includes(`https://studojo.com/blog/${blog}`) && locs.includes(`https://studojo.com/reports/${report}`));
+assert.ok(locs.includes(`https://studojo.com/blog/${[...REMOVED_BLOG_SLUGS][0]}`));
+assert.equal([...live.matchAll(/<lastmod>2026-12-23<\/lastmod>/g)].length, 800);
+assert.ok(live.startsWith('<?xml version="1.0" encoding="UTF-8"?>') && live.includes("sitemaps.org/schemas/sitemap/0.9"));
+assert.equal(removedSitemapXml(new Date("2027-01-12T18:29:00Z")).match(/<loc>/g)?.length, 800, "12 Jan 23:59 IST: still listed");
+assert.equal(removedSitemapXml(new Date("2027-01-12T18:31:00Z")).includes("<loc>"), false, "13 Jan 00:01 IST: empty");
+assert.match(sitemap, /searchParams\.get\("set"\) === "removed"[\s\S]{0,80}removedSitemapXml\(\)/);
 
 console.log("search-hidden: ok");

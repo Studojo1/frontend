@@ -771,3 +771,84 @@ export function hiddenFromSearch(pathname: string): boolean {
   slug = slug.toLowerCase();
   return m[1] === "blog" ? HIDDEN_BLOG_SLUGS.has(slug) : HIDDEN_REPORT_SLUGS.has(slug);
 }
+
+/** The 54 posts published 22 Dec 2026 and moved back to draft on 23 Dec (they answer 404). */
+export const REMOVED_BLOG_SLUGS: ReadonlySet<string> = new Set([
+  "accounts-payable-interview-questions",
+  "android-developer-interview-questions",
+  "android-developer-job-description",
+  "android-developer-resume-for-freshers",
+  "cabin-crew-interview-questions",
+  "cabin-crew-resume-for-freshers",
+  "cloud-engineer-interview-questions",
+  "cnc-operator-interview-questions",
+  "cnc-operator-job-description",
+  "cnc-operator-resume-for-freshers",
+  "computer-operator-interview-questions",
+  "computer-operator-resume-for-freshers",
+  "content-moderator-interview-questions",
+  "content-moderator-job-description",
+  "content-moderator-resume-for-freshers",
+  "customer-support-executive-interview-questions",
+  "customer-support-executive-job-description",
+  "customer-support-executive-resume-for-freshers",
+  "dotnet-developer-interview-questions",
+  "dotnet-developer-resume-for-freshers",
+  "electrician-interview-questions",
+  "electrician-job-description",
+  "electrician-resume-for-freshers",
+  "financial-advisor-interview-questions",
+  "financial-advisor-job-description",
+  "financial-advisor-resume-for-freshers",
+  "fitter-resume-for-freshers",
+  "full-stack-developer-interview-questions",
+  "kitchen-helper-interview-questions",
+  "kitchen-helper-job-description",
+  "kitchen-helper-resume-for-freshers",
+  "machine-learning-engineer-interview-questions",
+  "machine-learning-engineer-resume-for-freshers",
+  "optometrist-interview-questions",
+  "optometrist-resume-for-freshers",
+  "personal-assistant-resume-for-freshers",
+  "plumber-job-description",
+  "preschool-teacher-interview-questions",
+  "preschool-teacher-resume-for-freshers",
+  "project-coordinator-interview-questions",
+  "project-coordinator-resume-for-freshers",
+  "quality-engineer-interview-questions",
+  "quality-engineer-job-description",
+  "quality-engineer-resume-for-freshers",
+  "react-developer-job-description",
+  "security-guard-interview-questions",
+  "security-guard-job-description",
+  "security-guard-resume-for-freshers",
+  "social-worker-interview-questions",
+  "social-worker-resume-for-freshers",
+  "ui-ux-designer-interview-questions",
+  "video-editor-interview-questions",
+  "video-editor-job-description",
+  "video-editor-resume-for-freshers",
+]);
+
+// SEO-CUT2 (23 Dec 2026, the owner): a temporary sitemap of every hidden or removed page, dated the day of the cut, so
+// Google re-reads them sooner and sees the noindex or the 404. Served at /sitemap.xml?set=removed (robots.txt already
+// allows /sitemap.xml and anything after it) and submitted by the owner in Search Console. From REMOVED_SITEMAP_UNTIL
+// on it lists nothing, so it needs no follow-up deploy.
+export const REMOVED_SITEMAP_DATE = "2026-12-23";
+export const REMOVED_SITEMAP_UNTIL = "2027-01-13";
+
+/** The temporary sitemap's XML: every hidden or removed page until REMOVED_SITEMAP_UNTIL (IST), then an empty list. */
+export function removedSitemapXml(now: Date = new Date()): string {
+  const istDay = new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const paths =
+    istDay < REMOVED_SITEMAP_UNTIL
+      ? [
+          ...[...HIDDEN_BLOG_SLUGS, ...REMOVED_BLOG_SLUGS].map((slug) => `/blog/${slug}`),
+          ...[...HIDDEN_REPORT_SLUGS].map((slug) => `/reports/${slug}`),
+        ]
+      : [];
+  const urls = paths
+    .map((p) => `\n  <url>\n    <loc>https://studojo.com${p}</loc>\n    <lastmod>${REMOVED_SITEMAP_DATE}</lastmod>\n  </url>`)
+    .join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}\n</urlset>`;
+}
