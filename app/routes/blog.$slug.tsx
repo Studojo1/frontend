@@ -9,6 +9,7 @@ import db from "~/lib/db";
 import { sql } from "drizzle-orm";
 import { useSiteB2c } from "~/components/site-b2c/host";
 import { BlogPostB2C, BlogPostMissingB2C } from "~/components/site-b2c/blog/BlogPostB2C";
+import { HIDDEN_BLOG_SLUGS } from "~/lib/search-hidden";
 
 const BASE_URL = "https://studojo.com";
 
@@ -109,7 +110,15 @@ export function meta({ data }: Route.MetaArgs) {
     { title: fresh ? title : `${title} | Studojo Blog` },
     { name: "description", content: description },
     ...(keywords ? [{ name: "keywords", content: keywords }] : []),
-    { name: "robots", content: fresh ? "index, follow, max-image-preview:large" : "index, follow" },
+    // SEO-CUT1: a post on the hidden list says noindex here too, matching its X-Robots-Tag header.
+    {
+      name: "robots",
+      content: HIDDEN_BLOG_SLUGS.has(String(post.slug).toLowerCase())
+        ? "noindex, follow"
+        : fresh
+          ? "index, follow, max-image-preview:large"
+          : "index, follow",
+    },
     { name: "author", content: post.author_name },
     { tagName: "link", rel: "canonical", href: canonicalUrl },
 

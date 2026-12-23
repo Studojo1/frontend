@@ -1,4 +1,5 @@
 import { RETIRED_EXACT, RETIRED_PREFIXES } from "./retired-routes";
+import { hiddenFromSearch } from "./search-hidden";
 import { stagingHost } from "./staging-host";
 
 // CRAWL POLICY (4 Nov 2026, the owner: "ban crawlers from the website except reports and blogs"). On studojo.com only
@@ -21,10 +22,12 @@ export function indexablePath(pathname: string): boolean {
   return INDEXABLE_PAGES.has(p) || INDEXABLE_SECTIONS.some((s) => p === s || p.startsWith(`${s}/`));
 }
 
-/** Adds X-Robots-Tag: noindex to a studojo.com page outside indexablePath. Staging's own noindex is left alone. */
+/** Adds X-Robots-Tag: noindex to a studojo.com page outside indexablePath, or on the SEO-CUT1 hidden lists
+ * (search-hidden.ts). Staging's own noindex is left alone. */
 export function markNoindex(request: Request, headers: Headers): void {
   if (stagingHost(request.headers.get("host")) || headers.has("X-Robots-Tag")) return;
-  if (!indexablePath(new URL(request.url).pathname)) headers.set("X-Robots-Tag", CRAWL_NOINDEX);
+  const path = new URL(request.url).pathname;
+  if (!indexablePath(path) || hiddenFromSearch(path)) headers.set("X-Robots-Tag", CRAWL_NOINDEX);
 }
 
 // AI training crawlers and SEO scrapers: nothing at all. Answer engines that cite a page when someone asks
