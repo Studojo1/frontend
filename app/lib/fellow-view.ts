@@ -257,6 +257,13 @@ export function cleanPostUrl(raw: unknown): string | null {
  */
 export const LINKEDIN_POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
 
+/**
+ * LinkedIn's short link to a post: the phone app's "Copy link to post" gives https://lnkd.in/p/<code> (Dec 2026: a
+ * fellow's page refused it, so she couldn't mark her posts). The server opens it once for the post's own link
+ * (fellow-page.server.ts expandShortLink). The page's SHORT_LINK (public/fellowship/fellow.js): keep the two identical.
+ */
+export const LINKEDIN_SHORT_LINK = /^(?:https?:\/\/)?lnkd\.in\/p\/[A-Za-z0-9_-]{4,40}\/?$/i;
+
 /** A whole number from what a student typed ("1,240", " 85 "), or null. */
 export function wholeNumber(raw: unknown, max: number): number | null {
   if (typeof raw === "number") return Number.isInteger(raw) && raw >= 0 && raw <= max ? raw : null;

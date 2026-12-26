@@ -32,7 +32,14 @@ const POSTS_MAX = 100;
 export const NOT_AN_EXPORT =
   "That doesn't look like LinkedIn's analytics export. On LinkedIn on a computer, open Post impressions, choose 7 days, tap Export, and upload the file it saves (it ends in .xlsx).";
 
-export class AnalyticsFileError extends Error {}
+/** A file refused for what's in it. detail says which number, for the server's log (the fellow sees only the message). */
+export class AnalyticsFileError extends Error {
+  detail?: string;
+  constructor(message: string, detail?: string) {
+    super(message);
+    this.detail = detail;
+  }
+}
 
 /** One day's numbers, by key (impressions, engagements, newFollowers, ...), with its date. */
 export type Day = { [key: string]: number | string; date: string };
@@ -274,6 +281,9 @@ const METRICS: [RegExp, string][] = [
 const COUNT_KEYS = new Set(METRICS.map(([, k]) => k));
 // The same limit the page's own numbers form uses for a post; a count no week reaches otherwise.
 const MOST: Record<string, number> = { impressions: 50_000_000 };
+// New followers can be a day's net change, below 0 on a day more people stop following than start (Dec 2026: a fellow's
+// file was refused, most likely for this: every other number in an export can't be below 0).
+const LEAST: Record<string, number> = { newFollowers: -1_000_000 };
 const METRICS_MAX = 40;
 
 // Labels and headers are short: a long cell is never looked at as one.
@@ -565,8 +575,8 @@ export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date
     if (!(key in totals) && daily.some((d) => typeof d[key] === "number")) totals[key] = daily.reduce((n, d) => n + (typeof d[key] === "number" ? (d[key] as number) : 0), 0);
   }
   const check = (key: string, n: number) => {
-    if (COUNT_KEYS.has(key) && (n < 0 || n > (MOST[key] ?? 1_000_000_000))) {
-      throw new AnalyticsFileError("The numbers in that file don't look right. Check it's LinkedIn's export of your own analytics.");
+    if (COUNT_KEYS.has(key) && (n < (LEAST[key] ?? 0) || n > (MOST[key] ?? 1_000_000_000))) {
+      throw new AnalyticsFileError("The numbers in that file don't look right. Check it's LinkedIn's export of your own analytics.", `${key} ${n}`);
     }
     return COUNT_KEYS.has(key) ? Math.round(n) : Math.round(n * 10000) / 10000;
   };
