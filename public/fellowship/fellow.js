@@ -17,6 +17,9 @@
   const POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
   const cleanLink = (s) => "https://www.linkedin.com/" + s.replace(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.)?linkedin\.com\//i, "").split(/[?#]/)[0].replace(/\/+$/, "").replace(/%3A/gi, ":");
   const postLinkOk = (s) => LINK_OK.test(s) && s.length <= 600 && POST_LINK.test(cleanLink(s));
+  // LinkedIn's short link to a post (the phone app's Copy link to post); the server opens it for the post's own link.
+  // The server's LINKEDIN_SHORT_LINK (app/lib/fellow-view.ts): keep the two identical.
+  const SHORT_LINK = /^(?:https?:\/\/)?lnkd\.in\/p\/[A-Za-z0-9_-]{4,40}\/?$/i;
   const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
   /* ---------- helpers */
@@ -640,8 +643,9 @@
   async function askYes(b) {
     const mode = SH.mode, p = findPost(SH.id) || (mode === "link" ? postedEarlier(SH.id) : null), raw = $("#ask-url").value.trim();
     if (!p) { closeSheet(); return; }
-    const bad = raw && !LINK_OK.test(raw) ? "That isn't a LinkedIn post link. It should start with linkedin.com/posts/ or linkedin.com/feed/update/"
-      : raw && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."
+    const short = SHORT_LINK.test(raw);
+    const bad = raw && !short && !LINK_OK.test(raw) ? "That isn't a LinkedIn post link. It should start with linkedin.com/posts/, linkedin.com/feed/update/ or lnkd.in/p/"
+      : raw && !short && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."
       : !raw && mode === "link" ? "Paste the link to your post first."
       : !raw && !hasPhoto(p) ? "Paste the link to your post. With no photo added here, we need it to see your post." : "";
     if (bad) { sheetErr("ask-err", bad, "ask-url"); return; }

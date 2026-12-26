@@ -8,6 +8,7 @@ import {
   cleanPostUrl,
   LINKEDIN_POST,
   LINKEDIN_POST_LINK,
+  LINKEDIN_SHORT_LINK,
   normaliseSlug,
   promptOrder,
   STORY_PROMPTS,
@@ -459,6 +460,12 @@ console.log("fellow-view: earlier weeks list what they count ok");
     `https://www.linkedin.com/posts/asha-k_words-activity-${pid(57)}/comments/1`, `https://www.linkedin.com/posts/asha-k_words-activity-${pid(59)}9999999`];
   for (const x of good) assert.ok(pageOk(x) && serverOk(x), `a post's own link: ${x}`);
   for (const x of bad) assert.ok(!pageOk(x) && !serverOk(x), `not one post's link: ${x}`);
-  assert.ok(pageJs.includes('raw && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."'), "the page says so before sending");
+  assert.ok(pageJs.includes('raw && !short && !postLinkOk(raw) ? "Paste the link to the post itself: open the post on LinkedIn and copy its link."'), "the page says so before sending");
+  // The phone app's short link is let through to the server, which opens it (Dec 2026).
+  assert.equal(grab("SHORT_LINK"), `/${LINKEDIN_SHORT_LINK.source}/i`, "fellow.js SHORT_LINK matches LINKEDIN_SHORT_LINK");
+  for (const x of ["https://lnkd.in/p/eGETKrXD", "lnkd.in/p/eGETKrXD/", "http://lnkd.in/p/a1_b-2C3"]) assert.ok(LINKEDIN_SHORT_LINK.test(x), `a short post link: ${x}`);
+  for (const x of ["https://lnkd.in/dQvwv5jM", "https://lnkd.in/p/", "https://lnkd.in/p/abc", "https://evil.example/lnkd.in/p/eGETKrXD", "https://lnkd.in/p/eGETKrXD?x=1", "https://lnkd.in/p/a/b"]) {
+    assert.ok(!LINKEDIN_SHORT_LINK.test(x), `not a short post link: ${x}`);
+  }
 }
 console.log("fellow-view: post links ok");

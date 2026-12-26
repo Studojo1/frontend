@@ -736,6 +736,19 @@ try {
     `https://www.linkedin.com/posts/asha-k_words-activity-${pid(57)}/comments/1`]) {
     assert.equal(page.postLinkOf(bad), null, `not one post's link: ${bad}`);
   }
+  // LinkedIn's short link (the phone app's Copy link to post) is opened once for the post's own link (Dec 2026).
+  {
+    const full = `https://www.linkedin.com/posts/asha-k_words-share-${pid(60)}-_a35/?utm_source=social_share_send&utm_medium=android_app`;
+    const asked = [];
+    const answer = (status, location) => async (url, init) => { asked.push([url, init.redirect]); return new Response(null, { status, headers: location ? { location } : {} }); };
+    assert.equal(await page.expandShortLink("https://lnkd.in/p/eGETKrXD", answer(301, full)), full);
+    assert.deepEqual(asked, [["https://lnkd.in/p/eGETKrXD", "manual"]], "only lnkd.in/p/, without following on");
+    assert.ok(page.postLinkOf(await page.expandShortLink("lnkd.in/p/eGETKrXD/", answer(301, full))), "where it points is a post's own link");
+    assert.equal(await page.expandShortLink("https://lnkd.in/p/eGETKrXD", answer(200)), "https://lnkd.in/p/eGETKrXD", "no redirect: kept as typed, and refused");
+    assert.equal(await page.expandShortLink("https://lnkd.in/p/eGETKrXD", async () => { throw new Error("down"); }), "https://lnkd.in/p/eGETKrXD");
+    const never = async () => { throw new Error("must not be opened"); };
+    for (const x of [li("asha-x", 50), "https://lnkd.in/dQvwv5jM", "https://example.com/p/eGETKrXD"]) assert.equal(await page.expandShortLink(x, never), x);
+  }
   await addPost("aLink", 1, thu, "ready");
   await assert.rejects(() => page.applyFellowChange(asha, { intent: "posted", postId: ids.aLink, url: "https://www.linkedin.com/posts/asha-testfellow" }),
     (e) => e instanceof FellowInputError && e.status === 400 && /isn't the link to a LinkedIn post/.test(e.message), "a profile's posts page (what a fellow pasted on the live page) is refused");

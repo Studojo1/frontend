@@ -29,6 +29,7 @@ import {
   SHOT_TOKEN,
   type ImageKind,
   cleanPostUrl,
+  LINKEDIN_SHORT_LINK,
   cleanText,
   COACH_WAIT_MS,
   firstNameOf,
@@ -279,6 +280,25 @@ export function postLinkOf(raw: unknown): { url: string; id: bigint } | null {
   const id = linkedInId(url);
   return id == null ? null : { url, id };
 }
+/**
+ * The post's own link behind LinkedIn's short link (lnkd.in/p/<code>, what the phone app's Copy link to post gives);
+ * anything else comes back as it was, and so does a short link LinkedIn doesn't answer with a redirect in 5 seconds.
+ * Only lnkd.in/p/ is opened, at an address built from the code alone, and what it points to is checked as any pasted
+ * link is (postLinkOf).
+ */
+export async function expandShortLink(raw: string, get: typeof fetch = fetch): Promise<string> {
+  if (!LINKEDIN_SHORT_LINK.test(raw)) return raw;
+  const code = raw.replace(/\/+$/, "").split("/").pop();
+  try {
+    const r = await get(`https://lnkd.in/p/${code}`, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+    await r.body?.cancel().catch(() => {});
+    const to = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+    return to && to.length <= 600 ? to : raw;
+  } catch {
+    return raw;
+  }
+}
+const SHORT_LINK_FAILED = "LinkedIn didn't open that short link just now. Try again in a minute, or open the post on LinkedIn on a computer and copy the link from the address bar.";
 const POST_LINK = /^https:\/\/www\.linkedin\.com\/(?:posts\/[^/]*-(?:activity|share|ugcPost)-\d{15,22}(?:-[^/]*)?|feed\/update\/urn:li:(?:activity|share|ugcPost):\d{15,22})$/i;
 const NOT_A_POST_LINK = "That isn't the link to a LinkedIn post. Open the post itself on LinkedIn, copy its link (from its ... menu, Copy link to post), and paste it here.";
 const LINK_TAKEN = "That link is already saved for another post. Open this post on LinkedIn and copy its own link.";
@@ -350,9 +370,10 @@ export async function applyFellowChange(fellow: FellowRow, body: Record<string, 
       // The link is optional ("Did you post it?" can be answered without one) when the post has a photo here, and
       // a post marked without a link can get its link later, once. The admin panel marks posts the same way.
       const id = postId(body.postId);
-      const raw = typeof body.url === "string" ? body.url.trim() : "";
+      const typed = typeof body.url === "string" ? body.url.trim() : "";
+      const raw = typed ? await expandShortLink(typed) : "";
       const link = raw ? postLinkOf(raw) : null;
-      if (raw && !link) throw new FellowInputError(NOT_A_POST_LINK);
+      if (raw && !link) throw new FellowInputError(LINKEDIN_SHORT_LINK.test(raw) ? SHORT_LINK_FAILED : NOT_A_POST_LINK);
       const url = link?.url ?? null;
       await withFellowLock(fellow, async (tx) => {
         // The hard rule: a post never goes out without a photo. It's added here, or (the founder, 9 Nov 2026) the
@@ -918,7 +939,12 @@ export async function addFellowAnalytics(fellow: FellowRow, file: Uint8Array, no
   try {
     week = await readAnalyticsExport(file, now);
   } catch (e) {
-    if (e instanceof AnalyticsFileError) throw new FellowInputError(e.message, 422); // the attempt stays, and counts
+    if (e instanceof AnalyticsFileError) {
+      // Logged with the number that was refused, so a fellow's "it shows an error" can be looked into (Dec 2026: one
+      // couldn't be, the file isn't kept). Only the fellow's id and the number, never the file.
+      console.warn(`fellow ${fellow.id}: analytics file refused: ${e.detail ?? e.message}`);
+      throw new FellowInputError(e.message, 422); // the attempt stays, and counts
+    }
     await forgetAttempt(attempt);
     throw e;
   }

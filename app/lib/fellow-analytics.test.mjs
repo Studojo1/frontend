@@ -113,7 +113,13 @@ notBook.file("word/document.xml", "<w/>");
 await refusedWith(await notBook.generateAsync({ type: "uint8array" }));
 await refusedWith(await book([[["Members reached", 800], ["Reactions", 3]]]), new RegExp(NOT_AN_EXPORT.slice(0, 40)));
 await refusedWith(await book([[["Impressions", 60_000_000]]]), /don't look right/);
-await refusedWith(await book([[["Impressions", 100]], [["Date", "New followers"], ["10/28/2026", -1]]]), /don't look right/);
+await refusedWith(await book([[["Impressions", -1]]]), /don't look right/);
+const huge = await book([[["Impressions", 60_000_000]]]);
+await assert.rejects(() => readAnalyticsExport(huge, NOW), (e) => e instanceof AnalyticsFileError && e.detail === "impressions 60000000", "the log hears which number");
+
+// New followers is a day's net change: a day someone stopped following is below 0, and the file is read (Dec 2026).
+a = await readAnalyticsExport(await book([[["Impressions", 100]], [["Date", "New followers"], ["10/28/2026", -1], ["10/29/2026", 3]]]), NOW);
+assert.deepEqual([a.totals.newFollowers, a.daily[0].newFollowers], [2, -1], "a day with fewer followers counts, net");
 
 // A small file that unpacks to something huge stops at 16 MB a sheet.
 const bomb = new JSZip();
