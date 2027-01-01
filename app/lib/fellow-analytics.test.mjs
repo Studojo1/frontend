@@ -115,11 +115,28 @@ await refusedWith(await book([[["Members reached", 800], ["Reactions", 3]]]), ne
 await refusedWith(await book([[["Impressions", 60_000_000]]]), /don't look right/);
 await refusedWith(await book([[["Impressions", -1]]]), /don't look right/);
 const huge = await book([[["Impressions", 60_000_000]]]);
-await assert.rejects(() => readAnalyticsExport(huge, NOW), (e) => e instanceof AnalyticsFileError && e.detail === "impressions 60000000", "the log hears which number");
+await assert.rejects(() => readAnalyticsExport(huge, NOW), (e) => e instanceof AnalyticsFileError && e.detail === "impressions 60000000 (total)", "the log hears which number, and where");
 
 // New followers is a day's net change: a day someone stopped following is below 0, and the file is read (Dec 2026).
 a = await readAnalyticsExport(await book([[["Impressions", 100]], [["Date", "New followers"], ["10/28/2026", -1], ["10/29/2026", 3]]]), NOW);
 assert.deepEqual([a.totals.newFollowers, a.daily[0].newFollowers], [2, -1], "a day with fewer followers counts, net");
+
+// Any day's count is that day's net change, so it can be below 0: removed reactions or comments (Jan 2027: a fellow's
+// file, in LinkedIn's layout, had a day of -6 engagements and was refused whole).
+const minusSix = ENGAGEMENT.map((r, i) => (i === 3 ? [r[0], r[1], -6] : r));
+a = await readAnalyticsExport(await book([DISCOVERY, minusSix, TOP_POSTS, FOLLOWERS, DEMOGRAPHICS]), NOW);
+assert.equal(a.daily[2].engagements, -6, "the day is read as the file says");
+assert.equal(a.totals.engagements, ENGAGEMENT.slice(1).reduce((n, r, i) => n + (i === 2 ? -6 : r[2]), 0), "the week's engagements are the days, net");
+assert.equal(a.totals.impressions, 3101, "the rest of the file reads as before");
+a = await readAnalyticsExport(await book([[["Date", "Impressions", "Engagements"], ["10/28/2026", 50, 1], ["10/29/2026", -20, -3]]]), NOW);
+assert.deepEqual([a.totals.impressions, a.totals.engagements, a.daily[1].impressions], [30, -2, -20], "a total added up from days can be below 0 too");
+// What the file states for the whole period, or for one post, still can't be below 0; nor any number above the limit.
+await refusedWith(await book([[["Impressions", 100], ["Engagements", -1]]]), /don't look right/);
+await refusedWith(await book([[["Date", "Impressions"], ["10/28/2026", 60_000_000]]]), /don't look right/);
+const badPost = await book([[["Impressions", 100]], [["Post URL", "Post publish date", "Impressions"], [`https://www.linkedin.com/feed/update/urn:li:activity:7254000000000000001`, "10/28/2026", -5]]]);
+await assert.rejects(() => readAnalyticsExport(badPost, NOW), (e) => e instanceof AnalyticsFileError && e.detail === "impressions -5 (post)", "a post's count can't be below 0");
+const badDay = await book([[["Date", "Impressions", "Reactions"], ["10/28/2026", 10, 2_000_000_000]]]);
+await assert.rejects(() => readAnalyticsExport(badDay, NOW), (e) => e instanceof AnalyticsFileError && e.detail === "reactions 2000000000 (day 2026-10-28)", "the log names the day");
 
 // A small file that unpacks to something huge stops at 16 MB a sheet.
 const bomb = new JSZip();
