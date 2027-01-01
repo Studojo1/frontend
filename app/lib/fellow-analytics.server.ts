@@ -281,8 +281,7 @@ const METRICS: [RegExp, string][] = [
 const COUNT_KEYS = new Set(METRICS.map(([, k]) => k));
 // The same limit the page's own numbers form uses for a post; a count no week reaches otherwise.
 const MOST: Record<string, number> = { impressions: 50_000_000 };
-// New followers can be a day's net change, below 0 on a day more people stop following than start (Dec 2026: a fellow's
-// file was refused, most likely for this: every other number in an export can't be below 0).
+// New followers over a period is a net change too (see check in readAnalyticsExport), so it can be below 0.
 const LEAST: Record<string, number> = { newFollowers: -1_000_000 };
 const METRICS_MAX = 40;
 
@@ -571,23 +570,32 @@ export async function readAnalyticsExport(file: Uint8Array, nowMs: number = Date
 
   const daily = [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, d]): Day => ({ ...d, date }));
   // Totals the file gives only day by day.
+  const summed = new Set<string>();
   for (const key of ["impressions", "engagements", "newFollowers"]) {
-    if (!(key in totals) && daily.some((d) => typeof d[key] === "number")) totals[key] = daily.reduce((n, d) => n + (typeof d[key] === "number" ? (d[key] as number) : 0), 0);
+    if (!(key in totals) && daily.some((d) => typeof d[key] === "number")) {
+      totals[key] = daily.reduce((n, d) => n + (typeof d[key] === "number" ? (d[key] as number) : 0), 0);
+      summed.add(key);
+    }
   }
-  const check = (key: string, n: number) => {
-    if (COUNT_KEYS.has(key) && (n < (LEAST[key] ?? 0) || n > (MOST[key] ?? 1_000_000_000))) {
-      throw new AnalyticsFileError("The numbers in that file don't look right. Check it's LinkedIn's export of your own analytics.", `${key} ${n}`);
+  // A day's count is that day's net change: LinkedIn takes back reactions and comments that were removed, and followers
+  // who left, so any day can be below 0, and so can a total added up from days (Jan 2027: a fellow's file was refused
+  // for a day of -6 engagements, and the week's file couldn't be uploaded at all). A count the file states for the
+  // period, or for one post, can't be below 0, except New followers (LEAST). None can be above MOST.
+  const check = (key: string, n: number, where: string, net = false) => {
+    const most = MOST[key] ?? 1_000_000_000;
+    if (COUNT_KEYS.has(key) && (n < (net ? -most : LEAST[key] ?? 0) || n > most)) {
+      throw new AnalyticsFileError("The numbers in that file don't look right. Check it's LinkedIn's export of your own analytics.", `${key} ${n} (${where})`);
     }
     return COUNT_KEYS.has(key) ? Math.round(n) : Math.round(n * 10000) / 10000;
   };
   for (const [key, n] of Object.entries(totals)) {
     if (Math.abs(n) > 1e12) delete totals[key];
-    else totals[key] = check(key, n);
+    else totals[key] = check(key, n, summed.has(key) ? "total of the days" : "total", summed.has(key));
   }
-  for (const d of daily) for (const [key, n] of Object.entries(d)) if (typeof n === "number") d[key] = check(key, n);
+  for (const d of daily) for (const [key, n] of Object.entries(d)) if (typeof n === "number") d[key] = check(key, n, `day ${d.date}`, true);
   for (const p of posts.values()) {
-    if (p.impressions != null) p.impressions = check("impressions", p.impressions);
-    if (p.engagements != null) p.engagements = check("engagements", p.engagements);
+    if (p.impressions != null) p.impressions = check("impressions", p.impressions, "post");
+    if (p.engagements != null) p.engagements = check("engagements", p.engagements, "post");
   }
   if (totals.impressions == null && ![...posts.values()].some((p) => p.impressions != null)) throw new AnalyticsFileError(NOT_AN_EXPORT);
   if (!periodStart && daily.length) { periodStart = daily[0].date; periodEnd = daily[daily.length - 1].date; }
